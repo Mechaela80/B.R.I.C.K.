@@ -1,0 +1,1070 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#fcf6e8" />
+    <title>B.R.I.C.K. · Companion controls</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      :root {
+        --ink: #102f34;
+        --teal: #006d68;
+        --paper: #fffdf6;
+        --gold: #ffc542;
+        --line: #ddd9c9;
+      }
+      body {
+        margin: 0;
+        background: #f5efdf;
+        color: var(--ink);
+        font:
+          16px/1.5 ui-rounded,
+          "Avenir Next",
+          system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 980px;
+        margin: auto;
+        padding: 24px 24px 112px;
+      }
+      header,
+      .row,
+      nav,
+      .pair {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      header {
+        margin-bottom: 22px;
+      }
+      .logo {
+        font-size: 21px;
+        font-weight: 1000;
+        letter-spacing: 2px;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      .logo:before {
+        content: "";
+        background: radial-gradient(
+          circle,
+          #ffd365 37%,
+          #f1ac16 39% 49%,
+          #ba7300 52% 57%,
+          transparent 60%
+        );
+        width: 32px;
+        height: 32px;
+      }
+      #status {
+        font-size: 13px;
+        font-weight: 750;
+        text-align: right;
+      }
+      .hero {
+        isolation: isolate;
+        position: relative;
+        overflow: hidden;
+        background:
+          radial-gradient(circle, #ffffff15 1.3px, transparent 1.5px) 3px 3px/19px 19px,
+          #005e5b;
+        color: white;
+        border-radius: 28px;
+        padding: 35px 38% 35px 34px;
+        min-height: 235px;
+        box-shadow: 0 5px #063e40;
+      }
+      .hero:after {
+        content: "";
+        position: absolute;
+        right: 5%;
+        top: 12%;
+        width: 29%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: #087b74;
+        z-index: -1;
+      }
+      svg {
+        position: absolute;
+        height: 98%;
+        width: 39%;
+        bottom: -4px;
+        right: 0;
+      }
+      .eyes {
+        transform-origin: 115px 105px;
+        animation: blink 5s infinite;
+      }
+      @keyframes blink {
+        0%,
+        45%,
+        49%,
+        100% {
+          transform: scaleY(1);
+        }
+        47% {
+          transform: scaleY(0.1);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .eyes {
+          animation: none;
+        }
+      }
+      h1,
+      h2,
+      p {
+        margin: 0 0 12px;
+      }
+      h1 {
+        font-size: clamp(28px, 4vw, 45px);
+        line-height: 1.12;
+        letter-spacing: -1.7px;
+      }
+      h2 {
+        font-size: 22px;
+        line-height: 1.2;
+        letter-spacing: -0.6px;
+      }
+      p,
+      small {
+        color: #536463;
+      }
+      .hero p {
+        color: #dcf4ec;
+        max-width: 380px;
+      }
+      .hero small {
+        color: #ffda73;
+        letter-spacing: 2px;
+        font-size: 11px;
+        font-weight: 900;
+        display: block;
+        margin-bottom: 10px;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      .file {
+        display: inline-block;
+        border: 0;
+        border-radius: 14px;
+        padding: 12px 18px;
+        background: var(--teal);
+        color: white;
+        font-weight: 750;
+        cursor: pointer;
+        min-height: 46px;
+        text-align: center;
+      }
+      button:hover,
+      .file:hover {
+        filter: brightness(0.94);
+      }
+      button:disabled {
+        opacity: 0.6;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #de8020;
+        outline-offset: 3px;
+      }
+      .gold {
+        background: var(--gold);
+        color: var(--ink);
+        box-shadow: 0 3px #c78309;
+      }
+      .soft,
+      .file {
+        background: #e1efea;
+        color: #005954;
+      }
+      .danger {
+        color: #9c281a;
+        background: #ffe8dd;
+      }
+      nav {
+        margin: 28px 0 18px;
+        padding: 5px;
+        border-radius: 18px;
+        background: #e7e1d1;
+        gap: 3px;
+      }
+      nav button {
+        flex: 1;
+        background: transparent;
+        color: #465954;
+        padding: 10px 5px;
+      }
+      nav button[aria-pressed="true"] {
+        background: var(--paper);
+        box-shadow: 0 2px 4px #302b1618;
+        color: var(--teal);
+      }
+      section {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+        align-items: start;
+      }
+      article,
+      details {
+        min-width: 0;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        box-shadow: 0 3px #ded6c3;
+        border-radius: 23px;
+        padding: 24px;
+      }
+      article > h2:before {
+        content: "";
+        display: inline-block;
+        width: 9px;
+        height: 19px;
+        margin-right: 10px;
+        border-radius: 6px;
+        background: var(--teal);
+        vertical-align: -2px;
+      }
+      article:nth-child(2) > h2:before {
+        background: #efae1c;
+      }
+      label,
+      summary {
+        font-weight: 700;
+        display: block;
+        margin-top: 15px;
+      }
+      summary {
+        cursor: pointer;
+        display: list-item;
+        margin-top: 0;
+      }
+      output {
+        float: right;
+        color: var(--teal);
+        font-variant-numeric: tabular-nums;
+      }
+      input:not([type="checkbox"]),
+      select {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        margin: 6px 0 12px;
+        border-radius: 10px;
+        background: white;
+        border: 1px solid #c7c9bc;
+        padding: 11px;
+      }
+      input[type="range"] {
+        padding: 0;
+        accent-color: var(--teal);
+        height: 26px;
+      }
+      input[type="checkbox"] {
+        width: 21px;
+        height: 21px;
+        vertical-align: middle;
+        accent-color: var(--teal);
+        margin: 0 8px 2px 0;
+      }
+      input[type="file"] {
+        font-size: 14px;
+      }
+      small {
+        display: block;
+        margin: 7px 0 14px;
+      }
+      .row {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        margin-top: 18px;
+      }
+      .pair > * {
+        flex: 1;
+        min-width: 0;
+      }
+      .wide {
+        grid-column: 1/-1;
+      }
+      #setup,
+      #login {
+        margin: 26px auto;
+        max-width: 570px;
+      }
+      #toast {
+        pointer-events: none;
+        position: fixed;
+        z-index: 5;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--ink);
+        color: white;
+        max-width: 92%;
+        width: max-content;
+        padding: 14px 20px;
+        border-radius: 15px;
+        box-shadow: 0 4px 12px #0002;
+      }
+      #controls:has(#savebar:not([hidden])) + #toast {
+        bottom: 100px;
+      }
+      #savebar {
+        position: fixed;
+        bottom: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 3;
+        padding: 9px 12px 12px 22px;
+        border-radius: 20px;
+        color: white;
+        background: var(--ink);
+        width: min(420px, 95%);
+        box-shadow: 0 6px 20px #002b2b30;
+      }
+      .entry {
+        margin-top: 14px;
+        padding-top: 10px;
+        border-top: 1px solid var(--line);
+      }
+      .entry button {
+        padding: 8px 12px;
+      }
+      a {
+        color: var(--teal);
+      }
+      @media (max-width: 680px) {
+        main {
+          padding: 15px 14px 108px;
+        }
+        .hero {
+          padding: 22px 32% 24px 20px;
+          min-height: 202px;
+        }
+        .hero p {
+          font-size: 14px;
+        }
+        svg {
+          width: 40%;
+          right: -4%;
+          height: auto;
+          bottom: 0;
+        }
+        .hero:after {
+          width: 44%;
+          right: -6%;
+          top: 27%;
+        }
+        section {
+          grid-template-columns: 1fr;
+        }
+        article,
+        details {
+          padding: 19px;
+        }
+        nav button {
+          font-size: 13px;
+          padding: 8px 3px;
+        }
+        nav {
+          gap: 0;
+        }
+        .logo {
+          font-size: 17px;
+          gap: 4px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="logo">B.R.I.C.K.</div>
+        <div id="status">Ready to sign in</div>
+      </header>
+      <div class="hero">
+        <small>HOLIDAY EDITION</small>
+        <h1 id="welcome">Hello, friend!</h1>
+        <p id="hint">Let's get your little companion settled in.</p>
+        <button class="gold" id="smile" hidden>Send a little love</button>
+        <svg viewBox="0 0 240 240" aria-hidden="true">
+          <g transform="rotate(-8 120 130)" stroke="#092f35" stroke-width="4" stroke-linejoin="round">
+            <path
+              fill="#d7c69f"
+              d="M66 185L40 209 28 246H68L92 206ZM177 185L199 210 214 246H175L153 204Z"
+            />
+            <rect x="67" y="174" width="107" height="93" rx="18" fill="#f0dfba" />
+            <path d="M80 237h36m-36 8h36" stroke-linecap="round" />
+            <circle fill="#efaa16" cx="120" cy="207" r="13" />
+            <circle stroke="none" fill="#ffda68" cx="118" cy="204" r="9" />
+            <rect x="39" y="85" width="162" height="53" rx="20" fill="#00a197" />
+            <path d="M69 70V30" />
+            <circle fill="#ffc532" cx="69" cy="29" r="9" />
+            <rect x="53" y="49" width="134" height="132" rx="24" fill="#d6c49e" />
+            <rect x="54" y="47" width="130" height="124" rx="22" fill="#fff0d0" />
+            <rect x="71" y="70" width="96" height="86" rx="13" fill="#071d27" />
+            <g class="eyes" stroke="none" fill="#43f1f7">
+              <rect x="91" y="93" width="13" height="36" rx="7" />
+              <rect x="134" y="93" width="13" height="36" rx="7" />
+            </g>
+            <path d="M89 48Q105 -8 154 12Q179 19 187 47L155 37 153 52Z" fill="#d92c2a" />
+            <rect x="81" y="39" width="88" height="20" rx="10" fill="#fffdf4" />
+            <circle fill="#fffdf4" cx="187" cy="45" r="13" />
+          </g>
+        </svg>
+      </div>
+      <article id="login" hidden>
+        <h2 id="loginTitle">Welcome back</h2>
+        <p>
+          <span id="setupHint"></span>When prompted, enter <b>brick</b> as the username and the robot password you chose during
+          setup.
+        </p>
+        <p id="loginError" role="alert" hidden></p>
+        <button id="connect">Sign in</button>
+      </article>
+      <article id="setup" hidden>
+        <h2>Join your home Wi-Fi</h2>
+        <p>Stay on BRICK Setup even if your phone says “No internet”. You can add a voice later.</p>
+        <form id="first">
+          <label
+            >2.4 GHz Wi-Fi name<input
+              name="ssid"
+              required
+              maxlength="32"
+              autocapitalize="off"
+              spellcheck="false"
+          /></label>
+          <label
+            >Home Wi-Fi password<input name="wifi" type="password" minlength="8" maxlength="63"
+          /></label>
+          <label
+            ><span id="passwordLabel">Create a robot password</span><input
+              name="password"
+              type="password"
+              minlength="10"
+              maxlength="64"
+              required
+              autocomplete="new-password"
+          /></label>
+          <small
+            >Use at least 10 characters. Your username will be <b>brick</b>. Keep this password
+            somewhere safe.</small
+          >
+          <button>Connect my robot</button>
+        </form>
+      </article>
+      <article id="restart" hidden>
+        <h2>See you on the other side!</h2>
+        <p>
+          Give B.R.I.C.K. half a minute. Connect your phone to your home Wi-Fi, then open
+          <a href="http://brick.local/">brick.local</a> in your browser. Sign in as <b>brick</b>.
+        </p>
+        <p>If BRICK Setup appears again, use the new code on his face and check the Wi-Fi details.</p>
+      </article>
+      <div id="controls" hidden>
+        <nav aria-label="Controls"></nav>
+        <section id="Home">
+          <article>
+            <h2>Everyday controls</h2>
+            <label
+              >What should I call you?<input id="owner" maxlength="32" placeholder="Your first name"
+            /></label>
+            <div id="levels"></div>
+            <label><input type="checkbox" id="greet" />Say hello and listen at power-up</label>
+            <small>Uses one voice request when connected.</small>
+            <button class="soft" id="sound">Play a test chirp</button>
+          </article>
+          <article>
+            <h2>A little touch</h2>
+            <p><b>Tap once</b> to wake me or show affection. Wait for me to answer, then talk.</p>
+            <p><b>Tap twice</b> to interrupt a reply.</p>
+            <p><b>Hold for 2 seconds</b> to put me to sleep.</p>
+            <p>
+              <b>Hold for 5 seconds</b> to turn the microphone off or back on. Release when you're done.
+            </p>
+            <small id="mic"></small>
+            <button class="soft" id="voiceLink">Set up my voice</button>
+          </article>
+          <article>
+            <h2>Character</h2>
+            <p>How should I act when we're chatting?</p>
+            <div id="traits"></div>
+          </article>
+          <article>
+            <h2>Quiet hours</h2>
+            <label><input id="routine" type="checkbox" />Quiet at night</label>
+            <div class="pair">
+              <label>From<select id="bed"></select></label
+              ><label>Until<select id="morning"></select></label>
+            </div>
+            <small>Silences greetings and reminder sounds. You can still wake me.</small>
+            <label><input id="sounds" type="checkbox" />Chime for reminders</label>
+            <label>Local time<select id="zone"></select></label>
+          </article>
+        </section>
+        <section id="Voice" hidden>
+          <article>
+            <h2>Let's talk</h2>
+            <p id="voiceStatus"></p>
+            <label
+              >Voice service<select id="provider">
+                <option value="groq">Groq · free tier available</option>
+                <option value="openai">OpenAI · paid</option>
+              </select></label
+            >
+            <small
+              >Save your service choice before adding its key. To switch, remove existing keys in Access
+              first.</small
+            >
+            <label
+              >Voice<select id="voice">
+                <option value="0">Troy</option>
+                <option value="1">Hannah</option>
+              </select></label
+            >
+            <div id="style"></div>
+          </article>
+          <article>
+            <h2>Connect a service</h2>
+            <p>
+              Voice sends your speech, relevant notes and replies to the selected service. Usage limits
+              and charges depend on your account.
+            </p>
+            <form id="tokens">
+              <small>Use a trusted network. This page uses local HTTP.</small>
+              <label
+                ><span id="voiceKeyLabel">Paste your voice key</span><input
+                  name="key"
+                  type="password"
+                  autocomplete="off"
+                  maxlength="300"
+              /></label>
+              <a id="keys" target="_blank" rel="noopener noreferrer">Get a Groq API key ↗</a>
+              <small id="groqTerms">
+                Before I can speak,
+                <a href="https://console.groq.com/playground?model=canopylabs%2Forpheus-v1-english"
+                  target="_blank" rel="noopener noreferrer">open Orpheus English ↗</a>
+                in the same Groq account. Review the voice terms and accept if you agree.
+                If no prompt appears, type “Hello” and press Submit.
+              </small>
+              <label
+                ><span id="searchKeyLabel">Brave Search key · optional</span><input
+                  name="search"
+                  type="password"
+                  autocomplete="off"
+                  maxlength="300"
+              /></label>
+              <small id="searchStatus"></small>
+              <a href="https://api-dashboard.search.brave.com/app/keys" target="_blank" rel="noopener noreferrer"
+                >Get a Brave Search API key ↗</a
+              >
+              <small
+                >With search enabled, AI-generated queries go to Brave and may include personal details.
+                Leave blank to keep existing keys.</small
+              >
+              <button>Connect and restart</button>
+            </form>
+          </article>
+          <article>
+            <h2>“Hey Brick”</h2>
+            <p>
+              Experimental. In a quiet room, tap Learn, confirm on his head and say “Hey Brick” once.
+              Wait for “Phrase saved”, then enable below.
+            </p>
+            <button id="learn" class="soft">Learn my phrase</button>
+            <label><input type="checkbox" id="wake" />Listen for my phrase</label>
+            <small
+              >Matching happens on the robot. Similar sounds can wake it and send the next speech to
+              your service. Leave off for touch only.</small
+            >
+          </article>
+          <details>
+            <summary>Hardware adjustments</summary>
+            <div id="sensitivity"></div>
+            <small
+              >Lower the threshold if he misses quiet speech. Raise it if room noise triggers
+              replies.</small
+            >
+            <label><input type="checkbox" id="motion" />Enable head movement</label>
+            <small>Only after the builder checks servo power and travel.</small>
+          </details>
+        </section>
+        <section id="Notebook" hidden>
+          <article>
+            <h2>Memories</h2>
+            <p>Unpinned memories fade after 180 days. Pin the little things that matter.</p>
+            <label>Find a memory<input type="search" id="find" /></label>
+            <div id="notes"></div>
+            <button id="addNote" class="soft">+ Add memory</button>
+          </article>
+          <article>
+            <h2>Reminders</h2>
+            <p>Use local time on this phone. Remove a reminder to dismiss it.</p>
+            <div id="events"></div>
+            <button id="addEvent" class="soft">+ Add reminder</button>
+          </article>
+          <article class="wide">
+            <h2>Keep a copy</h2>
+            <p>
+              Back up memories, learned traits and reminders. Store the file privately. Passwords and
+              service keys stay on the robot.
+            </p>
+            <button id="backup">Download backup</button>
+            <label
+              >Restore from a backup<input type="file" id="restore" accept=".json,application/json"
+            /></label>
+            <small>Review the imported entries before saving. Saving replaces the notebook.</small>
+          </article>
+        </section>
+        <section id="Access" hidden>
+          <article>
+            <h2>Wi-Fi and password</h2>
+            <p>Use this page only on a trusted private network. The local connection uses HTTP.</p>
+            <form id="change">
+              <label>New Wi-Fi name<input name="ssid" maxlength="32" autocapitalize="off" /></label>
+              <label
+                >New Wi-Fi password<input name="wifi" type="password" minlength="8" maxlength="63"
+              /></label>
+              <label
+                >New robot password<input name="password" type="password" minlength="10" maxlength="64"
+              /></label>
+              <small
+                >Leave the network name blank to keep your Wi-Fi. Leave the robot password blank to keep
+                it.</small
+              >
+              <button>Update and restart</button>
+            </form>
+          </article>
+          <article>
+            <h2>Start over</h2>
+            <p>Remove both service keys to change providers. Memories will stay here.</p>
+            <button class="soft" id="clear">Remove service keys</button>
+            <hr />
+            <p>
+              A factory reset removes settings, memories, reminders, Wi-Fi and keys. Save a backup
+              first.
+            </p>
+            <button class="danger" id="reset">Factory reset</button>
+          </article>
+        </section>
+        <div id="savebar" class="row" hidden>
+          <b>Unsaved changes</b><button class="gold" id="save">Save changes</button>
+        </div>
+      </div>
+      <div role="status" id="toast" hidden></div>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const preview = location.protocol === "file:";
+      const hotspot = location.hostname === "192.168.4.1";
+      let book,
+        data,
+        timer,
+        editing = false,
+        dirty = false;
+      const tabs = ["Home", "Voice", "Notebook", "Access"];
+      const defaults = {
+        owner: "",
+        brightness: 60,
+        volume: 28,
+        timeout: 30,
+        curiosity: 75,
+        playfulness: 75,
+        energy: 55,
+        friendliness: 85,
+        sarcasm: 30,
+        effect: 0,
+        threshold: 360,
+        voice: 0,
+        provider: "groq",
+        wake: false,
+        sounds: true,
+        greet: false,
+        routine: false,
+        bed: 22,
+        morning: 8,
+        motion: false,
+        zone: -new Date().getTimezoneOffset(),
+      };
+
+      function tell(text, ms = 4500) {
+        clearTimeout(timer);
+        $("toast").textContent = text;
+        $("toast").hidden = false;
+        if (ms) timer = setTimeout(() => ($("toast").hidden = true), ms);
+      }
+
+      async function api(op, fields = {}, signal) {
+        if (preview) {
+          if (op === "status")
+            return { online: true, state: "Preview", settings: {}, book: { notes: [], events: [] } };
+          if (op === "export") return book;
+          tell("Preview only. Connect to your robot to save.");
+          return null;
+        }
+        const body = JSON.stringify({ ...fields, op });
+        for (let attempt = 0; attempt < 21; attempt++) {
+          const response = await fetch("/api", {
+            signal,
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Brick": "1" },
+            body,
+          });
+          if (response.status === 202) {
+            tell(await response.text(), 0);
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+            continue;
+          }
+          if (!response.ok) throw Error(await response.text());
+          $("toast").hidden = true;
+          return response.headers.get("content-type")?.includes("application/json")
+            ? response.json()
+            : response.text();
+        }
+        throw Error("Confirmation timed out. Try again and tap his head.");
+      }
+
+      function run(action) {
+        return async (event) => {
+          event?.preventDefault();
+          try {
+            await action(event);
+          } catch (error) {
+            tell(
+              error instanceof TypeError
+                ? "Can't reach B.R.I.C.K. Check Wi-Fi and reopen brick.local."
+                : error.message,
+              7500,
+            );
+          }
+        };
+      }
+
+      function tab(id) {
+        tabs.forEach((name) => {
+          $(name).hidden = id !== name;
+          $("tab" + name).setAttribute("aria-pressed", String(id === name));
+        });
+      }
+      for (const name of tabs) {
+        const button = document.createElement("button");
+        button.id = "tab" + name;
+        button.textContent = name;
+        button.onclick = () => tab(name);
+        document.querySelector("nav").append(button);
+      }
+      tab("Home");
+
+      function changed(notebook = false) {
+        $("toast").hidden = true;
+        if (notebook) editing = true;
+        else dirty = true;
+        $("savebar").hidden = false;
+      }
+
+      function range(parent, id, label, min = 0, max = 100, step = 1, unit = "%") {
+        const field = document.createElement("label");
+        field.textContent = label;
+        const value = document.createElement("output"),
+          input = document.createElement("input");
+        Object.assign(input, { id, type: "range", min, max, step });
+        input.oninput = () => (value.textContent = input.value + unit);
+        field.append(value, input);
+        $(parent).append(field);
+      }
+      range("levels", "brightness", "Brightness", 5);
+      range("levels", "volume", "Volume");
+      for (const name of ["Curiosity", "Playfulness", "Energy", "Friendliness", "Sarcasm"])
+        range("traits", name.toLowerCase(), name);
+      range("style", "effect", "Robot effect");
+      range("style", "timeout", "Sleep after silence", 10, 180, 5, "s");
+      range("sensitivity", "threshold", "Speech threshold", 50, 4000, 10, "");
+      for (const id of ["bed", "morning"]) {
+        for (let h = 0; h < 24; h++)
+          $(id).add(new Option((h % 12 || 12) + (h < 12 ? " am" : " pm"), h));
+      }
+      for (let m = -720; m <= 840; m += 15)
+        $("zone").add(
+          new Option(
+            "UTC " +
+              (m < 0 ? "−" : "+") +
+              Math.floor(Math.abs(m) / 60) +
+              ":" +
+              String(Math.abs(m) % 60).padStart(2, "0"),
+            m,
+          ),
+        );
+
+      function service() {
+        const groq = $("provider").value === "groq";
+        $("groqTerms").hidden = !groq;
+        $("keys").textContent = groq ? "Get a Groq API key ↗" : "Get an OpenAI API key ↗";
+        $("keys").href = groq
+          ? "https://console.groq.com/keys"
+          : "https://platform.openai.com/api-keys";
+        $("voice").options[0].text = groq ? "Troy" : "Ash";
+        $("voice").options[1].text = groq ? "Hannah" : "Coral";
+      }
+      $("provider").onchange = service;
+      function notebook(group) {
+        const events = group === "events";
+        $(group).replaceChildren();
+        book[group].forEach((entry, index) => {
+          const box = document.createElement("div");
+          box.className = "entry";
+          const text = document.createElement("input");
+          text.value = entry.text;
+          text.maxLength = events ? 120 : 180;
+          text.placeholder = events ? "What should I remind you about?" : "What should I remember?";
+          text.setAttribute("aria-label", events ? "Reminder" : "Memory");
+          text.oninput = () => {
+            entry.text = text.value;
+            changed(true);
+          };
+          const label = document.createElement("label"),
+            extra = document.createElement("input");
+          if (events) {
+            label.textContent = "When";
+            extra.type = "datetime-local";
+            const local = new Date(entry.at * 1000);
+            extra.value = new Date(+local - local.getTimezoneOffset() * 60000)
+              .toISOString()
+              .slice(0, 16);
+            extra.onchange = () => {
+              entry.at = new Date(extra.value).getTime() / 1000;
+              delete entry.shown;
+              changed(true);
+            };
+          } else {
+            extra.type = "checkbox";
+            extra.checked = !!entry.pin;
+            extra.onchange = () => {
+              entry.pin = extra.checked;
+              changed(true);
+            };
+          }
+          label.append(extra);
+          if (!events) label.append("Keep forever");
+          const remove = document.createElement("button");
+          remove.className = "danger";
+          remove.textContent = "Remove";
+          remove.onclick = () => {
+            book[group].splice(index, 1);
+            changed(true);
+            notebook(group);
+          };
+          const controls = document.createElement("div");
+          controls.className = events ? "row" : "pair";
+          controls.append(label, remove);
+          box.append(text, controls);
+          $(group).append(box);
+        });
+      }
+      $("find").oninput = () =>
+        Array.from($("notes").children).forEach(
+          (el, i) =>
+            (el.hidden = !book.notes[i].text.toLowerCase().includes($("find").value.toLowerCase())),
+        );
+      function add(group, entry) {
+        $("find").value = "";
+        book[group].push(entry);
+        notebook(group);
+        changed(true);
+        $(group).lastChild.firstChild.focus();
+      }
+      $("addNote").onclick = () =>
+        add("notes", { text: "", pin: true, at: Math.floor(Date.now() / 1000) });
+      $("addEvent").onclick = () =>
+        add("events", { text: "", at: Math.floor(Date.now() / 60000) * 60 + 3600 });
+      $("save").onclick = run(async () => {
+        if (dirty) {
+          const fields = {};
+          for (const [id, value] of Object.entries(defaults)) {
+            const input = $(id);
+            fields[id] =
+              typeof value === "boolean"
+                ? input.checked
+                : typeof value === "number"
+                  ? Number(input.value)
+                  : input.value;
+          }
+          if (!(await api("save", fields))) return;
+          data.settings = fields;
+          dirty = false;
+        }
+        if (editing) {
+          if ([...book.notes, ...book.events].some((item) => !item.text.trim() || !item.at))
+            throw Error("Fill in all entries or remove empty ones.");
+          const revision = await api("book", { book, revision: data.revision });
+          if (!revision) return;
+          data.revision = Number(revision);
+          editing = false;
+        }
+        $("savebar").hidden = true;
+        tell("Saved on B.R.I.C.K.");
+      });
+
+      async function access(fields, op = "access") {
+        if (editing || dirty) throw Error("Save your changes first.");
+        if (!(await api(op, fields))) return;
+        for (const id of ["setup", "controls"]) $(id).hidden = true;
+        $("restart").hidden = false;
+        $("status").textContent = "Restarting";
+        window.scrollTo(0, 0);
+      }
+      for (const id of ["first", "change", "tokens"])
+        $(id).onsubmit = run(async () => {
+          const fields = Object.fromEntries(new FormData($(id)));
+          if (!Object.values(fields).some(Boolean)) throw Error("Fill in a field first.");
+          if (fields.wifi && !fields.ssid) throw Error("Enter the Wi-Fi name, too.");
+          await access(fields);
+        });
+      $("clear").onclick = run(() => access({ clear: true }));
+      $("reset").onclick = run(async () => {
+        if (confirm("Erase everything on B.R.I.C.K.?")) await access({}, "reset");
+      });
+      $("backup").onclick = run(async () => {
+        if (editing) throw Error("Save your notebook first.");
+        const backup = await api("export");
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(
+          new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }),
+        );
+        link.download = "BRICK-notebook.json";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+      });
+      $("restore").onchange = run(async () => {
+        const file = $("restore").files[0];
+        if (!file) return;
+        if (file.size > 65536) throw Error("This file is too large.");
+        const imported = JSON.parse(await file.text());
+        if (
+          !Array.isArray(imported.notes) ||
+          !Array.isArray(imported.events) ||
+          [...imported.notes, ...imported.events].some(
+            (n) =>
+              typeof n?.text !== "string" || !Number.isInteger(n.at) || n.at < 0 || n.at > 4294967295,
+          )
+        )
+          throw Error("Choose a B.R.I.C.K. notebook backup.");
+        book = imported;
+        notebook("notes");
+        notebook("events");
+        changed(true);
+        tell("Review your entries, then save to replace the notebook.");
+      });
+      $("voiceLink").onclick = () => tab("Voice");
+      for (const id of ["sound", "smile", "learn"])
+        $(id).onclick = run(async () => {
+          if ((await api(id)) && id === "learn")
+            tell("Say Hey Brick now. Watch his face for the result.");
+        });
+
+      async function connect() {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 20000);
+        $("status").textContent = "Connecting…";
+        $("connect").disabled = true;
+        $("loginError").hidden = true;
+        try {
+          data = await api("status", {}, controller.signal);
+          if (typeof data.setup !== "boolean") throw Error("Unexpected reply");
+        } catch (error) {
+          $("status").textContent = "Try again";
+          $("login").hidden = false;
+          $("loginError").hidden = false;
+          $("loginError").textContent = hotspot
+            ? "Stay on BRICK Setup. Open http://192.168.4.1 in Safari or Chrome. If asked, sign in as brick with your robot password, not the eight digits."
+            : "Check that your phone and B.R.I.C.K. are on the same home Wi-Fi. Try signing in again as brick with your robot password.";
+          $("connect").textContent = "Try again";
+          return;
+        } finally {
+          clearTimeout(timeout);
+          $("connect").disabled = false;
+        }
+        $("login").hidden = true;
+        $("status").textContent = preview
+          ? "Preview · offline"
+          : data.setup
+            ? "Setup mode"
+            : data.online
+              ? "● Connected"
+              : "Offline";
+        if (data.setup) {
+          $("setup").hidden = false;
+          if (!data.new) {
+            $("passwordLabel").textContent = "New robot password (optional)";
+            $("first").elements.password.required = false;
+            $("first").elements.password.placeholder = "Leave blank to keep your password";
+          }
+          return;
+        }
+        $("controls").hidden = $("smile").hidden = false;
+        $("welcome").textContent = "Hello, " + (data.settings.owner || "friend") + "!";
+        $("hint").textContent =
+          "Make me your own. Pick my voice, tune my personality or give me something to remember.";
+        $("mic").textContent = data.muted
+          ? "Microphone is off."
+          : "Look for MIC OFF on my face to check privacy.";
+        $("voiceLink").textContent = data.voiceReady ? "Voice settings" : "Set up my voice";
+        const savedHint = "Saved · hidden for privacy";
+        if (data.voiceReady) {
+          $("voiceKeyLabel").textContent = "Voice key saved";
+          $("tokens").elements.key.placeholder = data.voicePreview || savedHint;
+        }
+        if (data.searchReady) {
+          $("searchKeyLabel").textContent = "Brave Search key saved";
+          $("tokens").elements.search.placeholder = data.searchPreview || savedHint;
+        }
+        $("searchStatus").textContent = data.searchReady
+          ? "Brave key saved. Try asking “Search the web for the latest NASA news.”"
+          : "Web search is off. Add a Brave key here to turn it on.";
+        $("voiceStatus").textContent = data.voiceReady
+          ? "Voice key saved. Tap my head to start chatting."
+          : "Choose a service, then add a key. Start with Groq if you have a free account.";
+        for (const [id, value] of Object.entries(defaults)) {
+          const input = $(id),
+            setting = data.settings[id] ?? value;
+          if (typeof value === "boolean") input.checked = setting;
+          else input.value = setting;
+          if (input.type === "range") input.oninput();
+          input.addEventListener("input", () => changed());
+        }
+        service();
+        book = data.book;
+        notebook("notes");
+        notebook("events");
+      }
+      $("connect").onclick = run(connect);
+      if (preview) run(connect)();
+      else {
+        $("login").hidden = false;
+        if (hotspot) {
+          $("status").textContent = "Setup mode";
+          $("loginTitle").textContent = "Connect to home Wi-Fi";
+          $("setupHint").textContent = "First time? Tap Continue to set up your robot. Already set up? ";
+          $("connect").textContent = "Continue";
+        }
+      }
+    </script>
+  </body>
+</html>

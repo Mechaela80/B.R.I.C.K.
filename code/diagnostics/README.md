@@ -1,0 +1,1 @@
+Run PlatformIO from ../firmware. The diagnostics, face, audio, probe and portal_check environments share the production source tree. See [bench order](../firmware/README.md) before connecting hardware.
