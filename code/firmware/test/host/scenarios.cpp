@@ -165,6 +165,8 @@ void providers()
 }
 void startup()
 {
+    assert(isGemini()); // Gemini Live is the default provider on a fresh profile.
+    settings["provider"] = "groq";
     WiFi.online = true;
     settings["greet"] = true;
     Profile::muted = true;
@@ -366,4 +368,203 @@ int main()
     workerTurn();
     assert(Voice::ready() && Voice::count == 2);
     std::cout << "PASS truncated WAV rejection\n";
+    // Noise-gated streaming capture tests for Gemini Live.
+    {
+        Audio::listen(false);
+        Audio::listen(true);
+        frames.clear();
+        cursor = 0;
+        // 1) Settle + steady constant-amplitude hum + short bang + high-ZCR hiss must NOT trigger.
+        feed(12, 0);
+        feed(25, 1 << 25); // constant hum
+        feed(2, 1 << 27);  // brief 40 ms click
+        feed(10, 0);
+        uint32_t seed = 99;
+        for (int i = 0; i < 25 * Audio::FRAME; ++i)
+        {
+            seed = seed * 1664525U + 1013904223U;
+            // High-frequency alternating hiss (high ZCR)
+            int32_t s = ((i & 1) ? 1 : -1) * int32_t((seed >> 8) & 0x03ffffff);
+            frames.push_back(s);
+            frames.push_back(0);
+        }
+        feed(10, 0);
+        Audio::StreamChunk ch;
+        assert(!Audio::streamCapture(360, ch) && !Audio::capturing());
+
+        // 2) Modulated speech-like burst followed by silence MUST start, stream, and end cleanly.
+        for (int b = 0; b < 14; ++b)
+            feed(1, (b % 2 ? 1 << 26 : 1 << 28));
+        feed(35, 0);
+        bool sawStart = false, sawEnd = false;
+        size_t totalSamples = 0;
+        while (Audio::streamCapture(360, ch))
+        {
+            if (ch.started)
+                sawStart = true;
+            totalSamples += ch.count;
+            if (ch.ended)
+                sawEnd = true;
+        }
+        assert(sawStart && sawEnd && totalSamples > Audio::FRAME * 14 && !Audio::capturing());
+        std::cout << "PASS Gemini noise-gated streaming capture\n";
+    }
+    // End-to-end Gemini Live WebSocket handshake, setup, audio streaming, and tool calls.
+    {
+        auto pushWs = [](uint8_t op, const std::string &payload) {
+            NetworkClientSecure::wsRx.push_back(0x80 | op);
+            if (payload.size() < 126)
+                NetworkClientSecure::wsRx.push_back(uint8_t(payload.size()));
+            else
+            {
+                NetworkClientSecure::wsRx.push_back(126);
+                NetworkClientSecure::wsRx.push_back(uint8_t((payload.size() >> 8) & 0xff));
+                NetworkClientSecure::wsRx.push_back(uint8_t(payload.size() & 0xff));
+            }
+            NetworkClientSecure::wsRx.insert(NetworkClientSecure::wsRx.end(), payload.begin(),
+                                             payload.end());
+        };
+        auto decodeClientFrames = []() {
+            std::vector<std::string> out;
+            const auto &tx = NetworkClientSecure::wsTx;
+            std::string raw(tx.begin(), tx.end());
+            size_t pos = raw.find("\r\n\r\n");
+            assert(pos != std::string::npos);
+            assert(raw.find("BidiGenerateContent?key=") != std::string::npos);
+            pos += 4;
+            while (pos + 2 <= tx.size())
+            {
+                uint8_t op = tx[pos] & 0x0f;
+                bool masked = (tx[pos + 1] & 0x80) != 0;
+                assert(masked);
+                size_t len = tx[pos + 1] & 0x7f;
+                pos += 2;
+                if (len == 126)
+                {
+                    len = (size_t(tx[pos]) << 8) | tx[pos + 1];
+                    pos += 2;
+                }
+                else if (len == 127)
+                {
+                    len = 0;
+                    for (int i = 0; i < 8; ++i)
+                        len = (len << 8) | tx[pos + i];
+                    pos += 8;
+                }
+                uint8_t mask[4];
+                memcpy(mask, tx.data() + pos, 4);
+                pos += 4;
+                std::string body(len, '\0');
+                for (size_t i = 0; i < len; ++i)
+                    body[i] = char(tx[pos + i] ^ mask[i & 3]);
+                pos += len;
+                if (op == 0x01 || op == 0x02)
+                    out.push_back(body);
+            }
+            return out;
+        };
+        NetworkClientSecure::wsTx.clear();
+        NetworkClientSecure::wsRx.clear();
+        NetworkClientSecure::wsRxPos = 0;
+        const char *handshake = "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n\r\n";
+        NetworkClientSecure::wsRx.insert(NetworkClientSecure::wsRx.end(), handshake,
+                                         handshake + strlen(handshake));
+        pushWs(0x02, R"({"setupComplete":{}})");
+        pushWs(0x02,
+               R"({"toolCall":{"functionCalls":[{"id":"c1","name":"react","args":{"emotion":"happy","intensity":90,"tilt":1}},{"id":"c2","name":"remember","args":{"text":"likes tea","publicMemory":true,"pin":true}}]}})");
+        int16_t pcm[4800];
+        for (int i = 0; i < 4800; ++i)
+            pcm[i] = int16_t(8000 * sin(i * TWO_PI * 440 / 24000.0));
+        String b64 = Voice::b64Encode(reinterpret_cast<const uint8_t *>(pcm), sizeof(pcm));
+        std::string audioMsg =
+            std::string(R"({"serverContent":{"modelTurn":{"parts":[{"inlineData":{"mimeType":"audio/pcm;rate=24000","data":")") +
+            b64 + R"("}}]},"turnComplete":true}})";
+        pushWs(0x02, audioMsg);
+        pushWs(0x08, std::string("\x03\xe8", 2)); // normal close 1000
+
+        Profile::settings["provider"] = "gemini";
+        assert(isGemini());
+        Voice::liveOpen();
+        Voice::liveSpeechStart();
+        int16_t micChunk[1600]{};
+        Voice::livePushAudio(micChunk, 1600);
+        Voice::liveSpeechEnd();
+        NetworkClientSecure ws;
+        Voice::liveWantOpen.store(true);
+        assert(Voice::wsConnect(ws));
+        assert(Voice::sendLiveSetup(ws));
+        assert(Voice::wsPollMessage(ws) == 1);
+        Voice::handleLiveServerMessage(ws);
+        assert(Voice::liveReady());
+        assert(Voice::drainLiveUpload(ws));
+        assert(Voice::wsPollMessage(ws) == 1); // toolCall
+        Voice::handleLiveServerMessage(ws);
+        assert(Voice::liveTakeActions());
+        assert(Voice::reply["emotion"] == "happy" && Voice::reply["remember"] == "likes tea");
+        assert(Voice::wsPollMessage(ws) == 1); // audio + turnComplete
+        Voice::handleLiveServerMessage(ws);
+        assert(Voice::liveSpeaking() && Voice::liveTurnDone());
+        size_t beforeWritten = written;
+        while (Audio::update(100, 0))
+            delay(20);
+        assert(written > beforeWritten);
+        assert(Voice::wsPollMessage(ws) == -1); // close frame
+
+        auto framesOut = decodeClientFrames();
+        assert(framesOut.size() >= 5);
+        assert(framesOut[0].find("models/gemini-live-1") != std::string::npos);
+        assert(framesOut[0].find("googleSearch") != std::string::npos);
+        assert(framesOut[0].find("automaticActivityDetection") != std::string::npos);
+        assert(framesOut[1].find("activityStart") != std::string::npos);
+        assert(framesOut[2].find("audio/pcm;rate=16000") != std::string::npos);
+        assert(framesOut[3].find("activityEnd") != std::string::npos);
+        assert(framesOut[4].find("toolResponse") != std::string::npos);
+        Voice::liveClose();
+        std::cout << "PASS Gemini Live WS handshake, setup, search tool, function calls and 24kHz audio\n";
+    }
+    // Regression test: odd/short 24 kHz stream lengths must never wrap tail past head and loop.
+    {
+        for (size_t n : {size_t(1), size_t(2), size_t(3), size_t(4801), size_t(4803), size_t(9601)})
+        {
+            std::vector<int16_t> samples(n, 4000);
+            Audio::startStream(24000);
+            assert(Audio::pushStream(samples.data(), samples.size()));
+            Audio::endStream();
+            size_t before = written;
+            int ticks = 0;
+            while (Audio::update(100, 0))
+            {
+                delay(20);
+                assert(++ticks < 40);
+            }
+            size_t bytesWritten = written - before;
+            // Expect roughly n * (16/24) frames * 8 bytes/frame, never a 6-second ring wrap (~768 KB).
+            assert(bytesWritten < (n * 8 + 4096));
+        }
+        std::cout << "PASS streaming playback odd-length wraparound regression\n";
+    }
+    // Verify one-shot welcome greeting flag persists across restart and clears once used.
+    {
+        Profile::setWelcome(true);
+        Profile::welcome = false;
+        assert(Profile::begin() && Profile::welcome);
+        Profile::settings["provider"] = "groq";
+        Profile::settings["greet"] = false;
+        Profile::muted = false;
+        WiFi.online = true;
+        greeted = false;
+        mode = Mode::Sleep;
+        HTTPClient::status = 200;
+        HTTPClient::payload = wav();
+        conversation(false);
+        assert(mode == Mode::Think && !Profile::welcome);
+        workerTurn();
+        conversation(false);
+        assert(mode == Mode::Speak);
+        conversation(false);
+        assert(mode == Mode::Listen);
+        // Confirm flag stays cleared after next reboot.
+        assert(Profile::begin() && !Profile::welcome);
+        std::cout << "PASS post-key-save welcome greeting wakes robot once and enters Listen\n";
+    }
 }

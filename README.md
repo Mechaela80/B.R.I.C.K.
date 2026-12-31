@@ -2,7 +2,7 @@
 
 B.R.I.C.K. is a small ESP32-S3 robot with animated eyes, a touch-sensitive head, a microphone, a speaker and a servo. You can use a phone to change its personality, manage reminders and set up turn-based voice conversations. The controls run on the robot. Conversation uses an external voice service.
 
-**Build status — prototype.** The firmware builds, but the complete robot has yet to pass an integrated build and operation test. The [assembly manual](docs/manuals/BRICK_Assembly_Manual_HalfLetter.pdf) shows **v9** and the CAD files are **v11**. There are [no approved fabrication or print files](manufacturing/README.md). Check the [compatibility table](docs/compatibility.md) before ordering parts or making anything.
+**Build status — prototype.** The firmware builds, and Gemini Live voice and head motion have been exercised on hardware, but the complete kit has yet to pass a full integrated release check. The [assembly manual](docs/manuals/BRICK_Assembly_Manual_HalfLetter.pdf) shows **v9** and the CAD files are **v15**. There are [no approved fabrication or print files](manufacturing/README.md). Check the [compatibility table](docs/compatibility.md) before ordering parts or making anything.
 
 ## Start with your question
 
@@ -28,7 +28,7 @@ On first boot, join **BRICK Setup** using the eight digits on the display. If th
 | Hold for 2 seconds and release | Put the robot to sleep. |
 | Hold for 5 seconds and release | Toggle microphone mute. Check the display for **MIC OFF**. |
 
-**Sleep and mute are different.** Experimental wake listening can remain active during sleep. Mute is controlled by firmware. The [first-use guide](code/firmware/FIRST_USE.md) covers voice setup with Groq and optional web search with Brave. Voice needs internet access and synchronized time. Each recording is limited to 15 seconds.
+**Sleep and mute are different.** Experimental wake listening can remain active during sleep. Mute is controlled by firmware. The [first-use guide](code/firmware/FIRST_USE.md) covers voice setup with **Gemini Live** (default, with built-in Google Search) as well as optional Groq (with Brave Search) and OpenAI. After saving a voice key and restarting, B.R.I.C.K. wakes up automatically with a greeting ready to chat. Voice needs internet access and synchronized time.
 
 ### What stays local?
 
@@ -109,9 +109,9 @@ The [pin check](code/firmware/test/pins.py) compares 16 firmware assignments wit
 
 ## Mechanical design
 
-- Open [BRICK_Core.f3d](3d/BRICK_Core.f3d) in Fusion for editable features and assembly relationships. Use [BRICK_Core.step](3d/BRICK_Core.step) for geometry in other CAD tools. Both files represent the v11 export.
-- The assembly includes reference parts and draft geometry. Check the crank, selected bodies and clearances before exporting individual printable solids. Do not slice the entire assembly.
-- The v9 [reading copy](docs/manuals/BRICK_Assembly_Manual_HalfLetter.pdf) and [booklet](docs/manuals/BRICK_Assembly_Manual_Print_Booklet_Letter.pdf) illustrate the earlier build. See [printing instructions](docs/manuals/README.md). Confirm dimensions and fasteners against v11 before relying on an illustration.
+- Open [BRICK_Core.f3d](3d/BRICK_Core.f3d) in Fusion for editable features and assembly relationships. Use [BRICK_Core.step](3d/BRICK_Core.step) for geometry in other CAD tools. Both files represent the **v15** export (updated head M2 linkage bores, lowered PCB/carrier/mic duct, and snap-in PCB retention).
+- The assembly includes reference parts and draft geometry. Check selected bodies and clearances before exporting individual printable solids. Do not slice the entire assembly.
+- The v9 [reading copy](docs/manuals/BRICK_Assembly_Manual_HalfLetter.pdf) and [booklet](docs/manuals/BRICK_Assembly_Manual_Print_Booklet_Letter.pdf) illustrate the earlier build. See [printing instructions](docs/manuals/README.md). Confirm dimensions and fasteners against v15 before relying on an illustration.
 
 ## Release status
 

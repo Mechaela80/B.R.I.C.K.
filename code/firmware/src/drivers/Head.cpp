@@ -144,9 +144,9 @@ namespace Head
         if (moving)
             ledcWrite(Pins::SERVO, int((CENTER_US + pulse) * 16384 / 20000));
         digitalWrite(Pins::LED, now % (active ? 600 : mode == Mode::Offline ? 240 : 3000) < 85);
-        // Brighten the middle of the slider while keeping full scale at 100.
+        // Full brightness during setup; keep sleep at the configured brightness without dimming.
         int duty = brightness * (200 - brightness) * 255 / 10000;
-        ledcWrite(Pins::BACKLIGHT, asleep ? duty / 3 : duty);
+        ledcWrite(Pins::BACKLIGHT, mode == Mode::Setup ? 255 : duty);
 
         face.fillScreen(0);
         // Keep all steps visible while the owner switches between phone settings and browser.

@@ -526,18 +526,19 @@
             <p id="voiceStatus"></p>
             <label
               >Voice service<select id="provider">
+                <option value="gemini">Gemini Live · free tier (default)</option>
                 <option value="groq">Groq · free tier available</option>
                 <option value="openai">OpenAI · paid</option>
               </select></label
             >
             <small
-              >Save your service choice before adding its key. To switch, remove existing keys in Access
-              first.</small
+              >Gemini Live is the default. If you switch services, press Save first (remove existing
+              keys in Access before switching).</small
             >
             <label
               >Voice<select id="voice">
-                <option value="0">Troy</option>
-                <option value="1">Hannah</option>
+                <option value="0">Puck</option>
+                <option value="1">Aoede</option>
               </select></label
             >
             <div id="style"></div>
@@ -557,29 +558,46 @@
                   autocomplete="off"
                   maxlength="300"
               /></label>
-              <a id="keys" target="_blank" rel="noopener noreferrer">Get a Groq API key ↗</a>
-              <small id="groqTerms">
+              <a id="keys" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get a Gemini API key ↗</a>
+              <small id="groqTerms" hidden>
                 Before I can speak,
                 <a href="https://console.groq.com/playground?model=canopylabs%2Forpheus-v1-english"
                   target="_blank" rel="noopener noreferrer">open Orpheus English ↗</a>
                 in the same Groq account. Review the voice terms and accept if you agree.
                 If no prompt appears, type “Hello” and press Submit.
               </small>
-              <label
-                ><span id="searchKeyLabel">Brave Search key · optional</span><input
-                  name="search"
-                  type="password"
-                  autocomplete="off"
-                  maxlength="300"
-              /></label>
-              <small id="searchStatus"></small>
-              <a href="https://api-dashboard.search.brave.com/app/keys" target="_blank" rel="noopener noreferrer"
-                >Get a Brave Search API key ↗</a
-              >
-              <small
-                >With search enabled, AI-generated queries go to Brave and may include personal details.
-                Leave blank to keep existing keys.</small
-              >
+              <small id="geminiTerms">
+                <b>How to set up Gemini Live:</b>
+                1. Open
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer"
+                  >Google AI Studio ↗</a
+                >, sign in with a Google account and click <b>Create API key</b>. 2. Paste that key
+                above, press <b>Connect and restart</b> and tap my head. After restarting, I will wake
+                up with a greeting ready to chat. Google Search is built in, so no separate search key
+                is needed. Free-tier quotas reset every minute and daily at midnight Pacific Time.
+                Google may use free-tier audio to improve its products, so keep private or sensitive
+                details out of conversations.
+              </small>
+              <div id="braveSearch" hidden>
+                <label
+                  ><span id="searchKeyLabel">Brave Search key · optional</span><input
+                    name="search"
+                    type="password"
+                    autocomplete="off"
+                    maxlength="300"
+                /></label>
+                <small id="searchStatus"></small>
+                <a
+                  href="https://api-dashboard.search.brave.com/app/keys"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Get a Brave Search API key ↗</a
+                >
+                <small
+                  >With search enabled, AI-generated queries go to Brave and may include personal details.
+                  Leave blank to keep existing keys.</small
+                >
+              </div>
               <button>Connect and restart</button>
             </form>
           </article>
@@ -694,7 +712,7 @@
         effect: 0,
         threshold: 360,
         voice: 0,
-        provider: "groq",
+        provider: "gemini",
         wake: false,
         sounds: true,
         greet: false,
@@ -814,14 +832,24 @@
         );
 
       function service() {
-        const groq = $("provider").value === "groq";
+        const p = $("provider").value;
+        const groq = p === "groq",
+          gemini = p === "gemini";
         $("groqTerms").hidden = !groq;
-        $("keys").textContent = groq ? "Get a Groq API key ↗" : "Get an OpenAI API key ↗";
-        $("keys").href = groq
-          ? "https://console.groq.com/keys"
-          : "https://platform.openai.com/api-keys";
-        $("voice").options[0].text = groq ? "Troy" : "Ash";
-        $("voice").options[1].text = groq ? "Hannah" : "Coral";
+        $("geminiTerms").hidden = !gemini;
+        $("braveSearch").hidden = gemini;
+        $("keys").textContent = gemini
+          ? "Get a Gemini API key ↗"
+          : groq
+            ? "Get a Groq API key ↗"
+            : "Get an OpenAI API key ↗";
+        $("keys").href = gemini
+          ? "https://aistudio.google.com/apikey"
+          : groq
+            ? "https://console.groq.com/keys"
+            : "https://platform.openai.com/api-keys";
+        $("voice").options[0].text = gemini ? "Puck" : groq ? "Troy" : "Ash";
+        $("voice").options[1].text = gemini ? "Aoede" : groq ? "Hannah" : "Coral";
       }
       $("provider").onchange = service;
       function notebook(group) {
@@ -1040,7 +1068,7 @@
           : "Web search is off. Add a Brave key here to turn it on.";
         $("voiceStatus").textContent = data.voiceReady
           ? "Voice key saved. Tap my head to start chatting."
-          : "Choose a service, then add a key. Start with Groq if you have a free account.";
+          : "Gemini Live is ready by default with built-in Google Search. Add your API key below, or pick another service.";
         for (const [id, value] of Object.entries(defaults)) {
           const input = $(id),
             setting = data.settings[id] ?? value;

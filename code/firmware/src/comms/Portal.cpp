@@ -167,6 +167,8 @@ namespace Portal
                 return;
             if (!credentials(name, pass, login, api, search))
                 return send(507, "Could not save access.");
+            if ((input["key"] | String("")).length() > 0 && input["clear"] != true)
+                Profile::setWelcome(true);
             return restart();
         }
         if (!password.length())
@@ -209,9 +211,9 @@ namespace Portal
                 next[field] = value;
             }
             String owner = input["owner"] | "", provider = input["provider"] | "";
-            if (owner.length() > 32 || (provider != "groq" && provider != "openai"))
+            if (owner.length() > 32 || (provider != "groq" && provider != "openai" && provider != "gemini"))
                 return send(400, "Check your name and voice service.");
-            bool change = provider != (settings["provider"] | "groq");
+            bool change = provider != (settings["provider"] | "gemini");
             if (change && key.length())
                 return send(400, "Remove the old service keys under Access before changing providers.");
             if ((change || (input["motion"] == true && settings["motion"] != true)) &&

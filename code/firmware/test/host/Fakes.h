@@ -210,7 +210,48 @@ struct Stream
 };
 struct NetworkClientSecure
 {
+    static inline bool wsOpen = false;
+    static inline std::vector<uint8_t> wsTx, wsRx;
+    static inline size_t wsRxPos = 0;
     void useBuiltinCACertBundle() {}
+    void setTimeout(int) {}
+    bool connect(const char *, uint16_t)
+    {
+        wsOpen = true;
+        return true;
+    }
+    bool connected()
+    {
+        return wsOpen;
+    }
+    void stop()
+    {
+        wsOpen = false;
+    }
+    size_t write(const uint8_t *p, size_t n)
+    {
+        wsTx.insert(wsTx.end(), p, p + n);
+        return n;
+    }
+    int available()
+    {
+        return wsRxPos < wsRx.size() ? int(wsRx.size() - wsRxPos) : 0;
+    }
+    int read()
+    {
+        return wsRxPos < wsRx.size() ? wsRx[wsRxPos++] : -1;
+    }
+    int read(uint8_t *dst, size_t n)
+    {
+        size_t avail = wsRxPos < wsRx.size() ? wsRx.size() - wsRxPos : 0;
+        size_t take = min(n, avail);
+        if (take)
+        {
+            memcpy(dst, wsRx.data() + wsRxPos, take);
+            wsRxPos += take;
+        }
+        return int(take);
+    }
 };
 struct HTTPClient
 {

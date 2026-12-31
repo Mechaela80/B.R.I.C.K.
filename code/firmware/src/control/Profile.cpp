@@ -12,7 +12,7 @@ namespace Profile
     Preferences store;
     JsonDocument settings, book;
     String ssid, wifiPass, password, key, searchKey, notice;
-    bool muted;
+    bool muted, welcome;
     uint32_t revision;
 
     void applyClock()
@@ -40,6 +40,7 @@ namespace Profile
         key = secrets["key"] | "";
         searchKey = secrets["search"] | "";
         muted = store.getBool("muted", false);
+        welcome = store.getBool("welcome", false);
         if (deserializeJson(settings, store.getString("settings", "{}")))
             return false;
         size_t bytes = store.getBytesLength("book");
@@ -93,6 +94,12 @@ namespace Profile
     {
         muted = on;
         return store.putBool("muted", on);
+    }
+
+    bool setWelcome(bool on)
+    {
+        welcome = on;
+        return store.putBool("welcome", on);
     }
 
     bool reset()

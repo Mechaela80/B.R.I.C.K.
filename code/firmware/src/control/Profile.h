@@ -6,7 +6,7 @@ namespace Profile
 {
     extern JsonDocument settings, book;
     extern String ssid, wifiPass, password, key, searchKey;
-    extern bool muted;
+    extern bool muted, welcome;
     extern uint32_t revision;
     constexpr size_t BOOK_LIMIT = 16384;
     String mood();
@@ -16,6 +16,7 @@ namespace Profile
     bool save(const char *slot, JsonDocument &data);
     bool credentials(String network, String wifi, String login, String token, String search);
     bool privacy(bool on);
+    bool setWelcome(bool on);
     bool reset();
     String context(const String &query, const JsonDocument &snapshot);
     bool remember(String text, bool pin);

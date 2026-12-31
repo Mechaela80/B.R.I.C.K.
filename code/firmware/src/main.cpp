@@ -16,9 +16,14 @@
 
 using Profile::settings;
 Mode mode = Mode::Offline;
-bool audioOK, voiceOK, greeted;
+bool audioOK, voiceOK, greeted, liveTurnComplete;
 uint32_t since, messageAt;
 String message;
+
+bool isGemini()
+{
+    return String(settings["provider"] | "gemini") == "gemini";
+}
 
 void show(String text)
 {
@@ -41,6 +46,8 @@ void enter(Mode next)
 void sleepNow()
 {
     Voice::cancel();
+    Voice::liveClose();
+    liveTurnComplete = false;
     enter(Mode::Sleep);
     Head::react("calm", 0, 0);
 }
@@ -58,6 +65,21 @@ void wakeUp(bool acknowledge)
     if (time(nullptr) < 1700000000)
         return show("Syncing clock");
     message = "";
+    if (isGemini())
+    {
+        liveTurnComplete = false;
+        if (acknowledge)
+        {
+            enter(Mode::Think);
+            Voice::liveOpen(random(2) ? "Say briefly: Yeah?" : "Say briefly: What's up?");
+        }
+        else
+        {
+            enter(Mode::Listen);
+            Voice::liveOpen();
+        }
+        return;
+    }
     if (acknowledge)
     {
         enter(Mode::Think);
@@ -135,7 +157,11 @@ void handleGesture(Gesture gesture)
     }
     if (gesture == Gesture::Double && (mode == Mode::Speak || mode == Mode::Think))
     {
-        Voice::cancel();
+        if (isGemini())
+            Voice::liveInterrupt();
+        else
+            Voice::cancel();
+        liveTurnComplete = false;
         enter(Mode::Listen);
     }
     if (gesture == Gesture::Tap)
@@ -159,6 +185,124 @@ bool quietHours()
 
 void conversation(bool playing)
 {
+    if (isGemini())
+    {
+        String err = Voice::liveTakeError();
+        if (err.length())
+        {
+            show(err);
+            sleepNow();
+            return;
+        }
+        if (Voice::liveTakeActions())
+            applyReply();
+        if (mode == Mode::Think)
+        {
+            if (Voice::liveSpeaking())
+            {
+                Audio::listen(false);
+                mode = Mode::Speak;
+            }
+            else if (Voice::liveTurnDone())
+            {
+                if (Voice::liveSleepRequested())
+                    sleepNow();
+                else
+                    enter(Mode::Listen);
+                return;
+            }
+            else if (!Voice::liveActive())
+            {
+                sleepNow();
+                return;
+            }
+        }
+        if (mode == Mode::Speak)
+        {
+            if (Voice::liveTurnDone())
+                liveTurnComplete = true;
+            if (!playing && (liveTurnComplete || !Voice::liveActive()))
+            {
+                liveTurnComplete = false;
+                if (Voice::liveSleepRequested())
+                    sleepNow();
+                else
+                    enter(Mode::Listen);
+            }
+        }
+        if (mode == Mode::Think || mode == Mode::Speak || Profile::muted)
+            return;
+        if (!greeted && time(nullptr) > 1700000000 && mode == Mode::Sleep)
+        {
+            greeted = true;
+            String name = settings["owner"] | "";
+            if (Profile::welcome && Profile::key.length())
+            {
+                Profile::setWelcome(false);
+                liveTurnComplete = false;
+                enter(Mode::Think);
+                Head::react("happy", 90, 1);
+                Voice::liveOpen(
+                    "Your voice API key was just saved and you just restarted! Give " +
+                    (name.length() ? name : String("your friend")) +
+                    " a short, warm, excited greeting as B.R.I.C.K. and invite them to chat.");
+                return;
+            }
+            if (settings["greet"] == true && Profile::key.length() && !quietHours())
+            {
+                liveTurnComplete = false;
+                enter(Mode::Think);
+                Voice::liveOpen("Say hello warmly to " + name + " as B.R.I.C.K., glad to see them again.");
+                return;
+            }
+        }
+        if (mode == Mode::Learn || mode == Mode::Sleep)
+        {
+            bool wakeEnabled = settings["wake"] == true && Wake::trained() && Profile::key.length();
+            Audio::listen(!playing && (mode == Mode::Learn || wakeEnabled));
+            int samples = Audio::capture(settings["threshold"] | 360);
+            if (mode == Mode::Learn)
+            {
+                if (samples || millis() - since > 9000)
+                {
+                    show(samples && Wake::check(Audio::recording, samples, true) ? "Phrase saved"
+                                                                                 : "Try again");
+                    sleepNow();
+                }
+            }
+            else if (samples && Wake::check(Audio::recording, samples, false))
+                wakeUp(true);
+            return;
+        }
+        if (mode == Mode::Listen)
+        {
+            if (!Voice::liveActive())
+                Voice::liveOpen();
+            bool ready = Voice::liveReady();
+            Audio::listen(!playing && ready);
+            if (!ready)
+                return;
+            Audio::StreamChunk chunk;
+            if (Audio::streamCapture(settings["threshold"] | 360, chunk))
+            {
+                since = millis();
+                if (chunk.started)
+                    Voice::liveSpeechStart();
+                if (chunk.count)
+                    Voice::livePushAudio(chunk.samples, chunk.count);
+                if (chunk.ended)
+                {
+                    Voice::liveSpeechEnd();
+                    liveTurnComplete = false;
+                    enter(Mode::Think);
+                }
+            }
+            else if (!Audio::capturing() && millis() - since > 1000U * (settings["timeout"] | 30))
+                sleepNow();
+        }
+        return;
+    }
+
     bool ready = Voice::ready();
     if (ready && mode == Mode::Think)
     {
@@ -194,6 +338,16 @@ void conversation(bool playing)
     {
         greeted = true;
         String name = settings["owner"] | "";
+        if (Profile::welcome && Profile::key.length())
+        {
+            Profile::setWelcome(false);
+            enter(Mode::Think);
+            Head::react("happy", 90, 1);
+            Voice::request(0, name.length()
+                                  ? "Hi " + name + "! My voice is all set up and ready to chat. What's on your mind?"
+                                  : "Hi there! My voice is all set up and ready to chat. What's on your mind?");
+            return;
+        }
         if (settings["greet"] == true && Profile::key.length() && !quietHours())
         {
             enter(Mode::Think);
@@ -294,7 +448,7 @@ void loop()
     else if (mode == Mode::Learn)
         text = "Say Hey Brick";
     else if (mode == Mode::Listen)
-        text = "Listening";
+        text = (isGemini() && !Voice::liveReady()) ? "Connecting" : "Listening";
     else if (mode == Mode::Sleep && Profile::notice.length())
         text = Profile::notice;
     if (message.length() && millis() - messageAt < 4500)

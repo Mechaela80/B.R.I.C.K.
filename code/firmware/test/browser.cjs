@@ -82,6 +82,10 @@ const fs = require("node:fs");
       await fits();
     }
     await p.click("#tabVoice");
+    assert.equal(await p.locator("#provider").inputValue(), "gemini");
+    assert.equal(await p.locator("#geminiTerms").isVisible(), true);
+    assert.equal(await p.locator("#braveSearch").isVisible(), false);
+    await p.selectOption("#provider", "groq");
     assert.match(await p.textContent("#searchStatus"), /search is off/);
     const voice = p.locator("#tokens [name=key]");
     const search = p.locator("#tokens [name=search]");
@@ -98,15 +102,20 @@ const fs = require("node:fs");
       await fits();
     }
     for (const [provider, name, url] of [
+      ["gemini", "Gemini", "https://aistudio.google.com/apikey"],
       ["groq", "Groq", "https://console.groq.com/keys"],
       ["openai", "OpenAI", "https://platform.openai.com/api-keys"],
     ]) {
       await p.selectOption("#provider", provider);
       assert.equal(await p.locator("#groqTerms").isVisible(), provider === "groq");
+      assert.equal(await p.locator("#geminiTerms").isVisible(), provider === "gemini");
+      assert.equal(await p.locator("#braveSearch").isVisible(), provider !== "gemini");
       assert.equal(await p.getByRole("link", { name: new RegExp(name) }).getAttribute("href"), url);
-      const brave = p.getByRole("link", { name: /Brave Search API key/ });
-      assert.equal(await brave.getAttribute("href"), "https://api-dashboard.search.brave.com/app/keys");
-      assert.equal(await brave.getAttribute("target"), "_blank");
+      if (provider !== "gemini") {
+        const brave = p.getByRole("link", { name: /Brave Search API key/ });
+        assert.equal(await brave.getAttribute("href"), "https://api-dashboard.search.brave.com/app/keys");
+        assert.equal(await brave.getAttribute("target"), "_blank");
+      }
       await fits();
     }
     await p.selectOption("#provider", "groq");
