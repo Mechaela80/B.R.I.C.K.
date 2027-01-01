@@ -5,6 +5,7 @@
  * @conventions Positive tilt increases pulse width. Check direction before fitting the horn.
  */
 #include "Head.h"
+#include "EyeRenderer.h"
 #include "PinMap.h"
 #include <Adafruit_ST7789.h>
 #include <driver/touch_sens.h>
@@ -13,13 +14,59 @@ namespace Head
 {
     Adafruit_ST7789 panel(&SPI, Pins::CS, Pins::DC, Pins::RESET);
     GFXcanvas16 face(240, 240);
+    EyeRenderer eyes(face);
     Touch pad;
     uint32_t reading, baseline, until;
-    String feeling;
-    int strength, target;
+    String feeling = "calm";
+    int strength = 45, target, direction, lastSide, sameSideCount;
     bool moving;
-    constexpr int CENTER_US = 1500, RANGE_US = 45;
+    constexpr int CENTER_US = 1500, RANGE_US = 380;
     constexpr uint16_t CYAN = 0x37bf, GOLD = 0xfe26;
+    uint16_t eyeColor = CYAN;
+    int lastStyle = -1;
+    String lastHex;
+
+    uint16_t parseHex565(const char *hex)
+    {
+        if (!hex || hex[0] != '#' || strlen(hex) != 7)
+            return CYAN;
+        auto nibble = [](char c) -> int {
+            if (c >= '0' && c <= '9')
+                return c - '0';
+            if (c >= 'a' && c <= 'f')
+                return c - 'a' + 10;
+            if (c >= 'A' && c <= 'F')
+                return c - 'A' + 10;
+            return -1;
+        };
+        int vals[6];
+        for (int i = 0; i < 6; ++i)
+        {
+            vals[i] = nibble(hex[i + 1]);
+            if (vals[i] < 0)
+                return CYAN;
+        }
+        uint8_t r = (vals[0] << 4) | vals[1];
+        uint8_t g = (vals[2] << 4) | vals[3];
+        uint8_t b = (vals[4] << 4) | vals[5];
+        return ((uint16_t)(r & 0xF8) << 8) | ((uint16_t)(g & 0xFC) << 3) | (b >> 3);
+    }
+
+    void setAppearance(int style, const char *hexColor)
+    {
+        int clamped = constrain(style, 0, int(Eyes::Style::COUNT) - 1);
+        if (clamped != lastStyle)
+        {
+            lastStyle = clamped;
+            eyes.setStyle(static_cast<Eyes::Style>(clamped));
+        }
+        String h = hexColor ? String(hexColor) : String("#33f7ff");
+        if (h != lastHex)
+        {
+            lastHex = h;
+            eyeColor = parseHex565(h.c_str());
+        }
+    }
 
     // Arduino 4.0's touchRead() returns zero on this build. S3 channel 3 is GPIO3.
     touch_channel_handle_t channel;
@@ -73,6 +120,7 @@ namespace Head
         panel.setRotation(2); // 180 degrees
         panel.fillScreen(0);
         ledcAttach(Pins::BACKLIGHT, 5000, 8);
+        eyes.begin();
         beginPad();
     }
 
@@ -102,12 +150,34 @@ namespace Head
         }
     }
 
+    int balanceDir(int dir)
+    {
+        if (dir == 0)
+            return 0;
+        if (dir == lastSide)
+        {
+            if (++sameSideCount >= 2)
+            {
+                dir = -dir;
+                sameSideCount = 1;
+            }
+        }
+        else
+            sameSideCount = 1;
+        lastSide = dir;
+        return dir;
+    }
+
     void react(String emotion, int intensity, int tilt)
     {
         feeling = emotion;
         strength = constrain(intensity, 0, 100);
-        target = constrain(tilt, -1, 1) * RANGE_US;
-        until = millis() + 2400;
+        int dir = balanceDir(constrain(tilt, -1, 1));
+        if (dir != 0)
+            direction = dir;
+        int amp = RANGE_US * (30 + strength * 70 / 100) / 100;
+        target = dir * amp;
+        until = millis() + 2200;
     }
 
     void line(String text, int y, int size, uint16_t color)
@@ -121,29 +191,87 @@ namespace Head
     void render(Mode mode, const String &message, bool muted, int brightness,
                 const String &setupPassword)
     {
-        static uint32_t last, glance;
-        static float height = 16, look, pulse;
-        static int direction;
+        static uint32_t last, glance, gazeAt, beatDur = 1800, holdDur = 1000, gazeDur = 2200;
+        static float look, pulse;
+        static int beatAmp = 0, gazeY = 0;
         uint32_t now = millis();
-        if (now - last < 50)
+        if (now - last < 33)
             return;
         last = now;
         bool asleep = mode == Mode::Sleep;
         bool active = mode == Mode::Speak || mode == Mode::Listen;
-        bool posing = int32_t(until - now) > 0 && mode != Mode::Think;
         bool offline = mode == Mode::Offline;
-        if (offline)
-            posing = false;
-        if (now - glance > 3900)
+        bool posing = int32_t(until - now) > 0 && !offline;
+        bool lively = feeling == "happy" || feeling == "love" || strength >= 70;
+        bool inquisitive = feeling == "skeptical";
+        bool calmTone = feeling == "calm" && strength < 45;
+        if (now - glance >= beatDur)
         {
-            direction = random(-1, 2);
             glance = now;
+            if (mode == Mode::Speak)
+            {
+                int prevDir = direction;
+                int roll = random(100);
+                if (calmTone)
+                {
+                    direction = balanceDir(roll < 45 ? 0 : (roll < 72 ? 1 : -1));
+                    beatAmp = RANGE_US * random(20, 46) / 100;
+                    beatDur = random(1800, 2800);
+                    holdDur = beatDur * 55 / 100;
+                }
+                else if (inquisitive)
+                {
+                    direction = balanceDir(
+                        roll < 20 ? 0 : (prevDir != 0 && roll < 75 ? -prevDir : (roll & 1 ? 1 : -1)));
+                    beatAmp = RANGE_US * random(45, 90) / 100;
+                    beatDur = random(1600, 2400);
+                    holdDur = beatDur * 65 / 100;
+                }
+                else if (lively)
+                {
+                    direction = balanceDir(
+                        roll < 15 ? 0 : (prevDir != 0 && roll < 80 ? -prevDir : (roll & 1 ? 1 : -1)));
+                    // Mix subtle nods with wider expressive tilts for natural variation.
+                    int pct = random(100) < 40 ? random(28, 52) : random(70, 101);
+                    beatAmp = RANGE_US * pct / 100;
+                    beatDur = random(1100, 2000);
+                    holdDur = beatDur * 65 / 100;
+                }
+                else
+                {
+                    direction = balanceDir(
+                        roll < 25 ? 0 : (prevDir != 0 && roll < 75 ? -prevDir : (roll & 1 ? 1 : -1)));
+                    int pct = random(100) < 50 ? random(25, 50) : random(55, 88);
+                    beatAmp = RANGE_US * pct / 100;
+                    beatDur = random(1400, 2400);
+                    holdDur = beatDur * 60 / 100;
+                }
+            }
+            else if (mode == Mode::Listen)
+            {
+                direction = balanceDir(random(-1, 2));
+                beatAmp = RANGE_US * random(20, 46) / 100;
+                beatDur = random(2200, 3400);
+                holdDur = random(800, 1300);
+            }
+            else
+            {
+                direction = 0;
+                beatAmp = 0;
+                beatDur = 2400;
+                holdDur = 0;
+            }
         }
-        int goal = posing ? target : (active && now - glance < 900 ? direction * RANGE_US / 2 : 0);
-        pulse += (goal - pulse) * 0.12f;
+        int idleTilt = (active && now - glance < holdDur) ? direction * beatAmp : 0;
+        int goal = posing ? target : idleTilt;
+        float ease = calmTone ? 0.08f : (lively ? 0.15f : 0.12f);
+        pulse += (goal - pulse) * ease;
         if (moving)
             ledcWrite(Pins::SERVO, int((CENTER_US + pulse) * 16384 / 20000));
-        digitalWrite(Pins::LED, now % (active ? 600 : mode == Mode::Offline ? 240 : 3000) < 85);
+        digitalWrite(Pins::LED,
+                     mode == Mode::Listen
+                         ? HIGH
+                         : (now % (mode == Mode::Speak ? 600 : mode == Mode::Offline ? 240 : 3000) < 85));
         // Full brightness during setup; keep sleep at the configured brightness without dimming.
         int duty = brightness * (200 - brightness) * 255 / 10000;
         ledcWrite(Pins::BACKLIGHT, mode == Mode::Setup ? 255 : duty);
@@ -162,7 +290,7 @@ namespace Head
             line("Wi-Fi password", 134, 2, 0xffff);
             line(setupPassword, 154, 3, GOLD);
             line("3. In browser open", 187, 2, 0xffff);
-            line("192.168.4.1", 207, 3, CYAN);
+            line("brick.local", 207, 3, CYAN);
             if (muted)
                 line("MIC OFF", 1, 1, GOLD);
             if (face.getBuffer())
@@ -170,28 +298,59 @@ namespace Head
             return;
         }
         look += ((asleep ? 0 : direction * 12) - look) * 0.2f;
-        int open = asleep || now % 4350 < 125 ? 7 : 68;
-        height += (open - height) * 0.6f;
-        for (int side : {-1, 1})
+        if (now - gazeAt >= gazeDur)
         {
-            int x = 120 + side * 49 + look;
-            int y = (mode == Mode::Setup ? 49 : 97) + 4 * sinf(now / 690.f);
-            int h = offline ? 13 : height;
-            if (offline)
-                y += side * 5;
-            if (posing && feeling == "skeptical" && side == 1)
-                h -= h * strength / 150;
-            if (posing && feeling == "happy")
-                h = 28;
-            if (posing && feeling == "love")
+            gazeAt = now;
+            gazeDur = random(1600, 3200);
+            gazeY = asleep ? 3 : (offline ? 2 : random(-4, 4));
+        }
+        Eyes::Mood targetMood = Eyes::Mood::NEUTRAL;
+        if (offline)
+            targetMood = Eyes::Mood::SAD;
+        else if (asleep)
+            targetMood = Eyes::Mood::SLEEPY;
+        else if (posing)
+        {
+            if (feeling == "happy")
+                targetMood = Eyes::Mood::HAPPY;
+            else if (feeling == "sad")
+                targetMood = Eyes::Mood::SAD;
+            else if (feeling == "angry")
+                targetMood = Eyes::Mood::ANGRY;
+            else if (feeling == "surprised")
+                targetMood = Eyes::Mood::SURPRISED;
+            else if (feeling == "sleepy")
+                targetMood = Eyes::Mood::SLEEPY;
+            else if (feeling == "focused")
+                targetMood = Eyes::Mood::FOCUSED;
+            else if (feeling == "skeptical" || feeling == "confused")
+                targetMood = Eyes::Mood::CONFUSED;
+            else
+                targetMood = Eyes::Mood::NEUTRAL;
+        }
+        else if (mode == Mode::Think)
+            targetMood = Eyes::Mood::FOCUSED;
+
+        eyes.setMood(targetMood);
+        eyes.setColor(muted ? GOLD : eyeColor);
+        int8_t lookX = asleep || offline ? 0 : int8_t(constrain(direction * 9, -12, 12));
+        eyes.lookAt(lookX, int8_t(gazeY));
+        eyes.update(now);
+
+        int16_t eyeCenterY = int16_t((mode == Mode::Setup ? 54 : 97) + 4.0f * sinf(now / 690.f));
+        if (posing && feeling == "love")
+        {
+            for (int side : {-1, 1})
             {
+                int x = 120 + side * 49 + int(look);
+                int y = eyeCenterY;
                 face.fillCircle(x - 12, y - 8, 15, 0xfa0a);
                 face.fillCircle(x + 12, y - 8, 15, 0xfa0a);
                 face.fillTriangle(x - 25, y, x + 25, y, x, y + 30, 0xfa0a);
             }
-            else
-                face.fillRoundRect(x - 19, y - h / 2, 38, h, 18, muted ? GOLD : CYAN);
         }
+        else
+            eyes.draw(eyeCenterY);
         if (offline)
         {
             face.drawCircle(120, 144, 13, GOLD);

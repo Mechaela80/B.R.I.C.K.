@@ -11,6 +11,6 @@ Two PDFs are ready in this folder, generated from the live Fusion 360 **BRICK_Co
 
 1. Open `BRICK_Assembly_Manual_Print_Booklet_Letter.pdf` in Preview or Acrobat.
 2. Paper size: **US Letter (`8.5 × 11 in`)**, Orientation: **Landscape**.
-3. Scale: **100%** (do not "Scale to Fit" — keeps the 1:1 M2.5 screw gauge on page 8 true to size).
+3. Scale: **100%** (do not "Scale to Fit" — keeps the 1:1 M2 × 6 mm screw gauge on page 8 true to size).
 4. Enable **Two-Sided (Duplex)** printing and choose **Flip on Short Edge** (*Short-Edge Binding*).
 5. Stack the 6 printed sheets in order, fold cleanly along the light dotted center guide, and staple twice along the spine (saddle-stitch).

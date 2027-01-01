@@ -71,7 +71,12 @@ void wakeUp(bool acknowledge)
         if (acknowledge)
         {
             enter(Mode::Think);
-            Voice::liveOpen(random(2) ? "Say briefly: Yeah?" : "Say briefly: What's up?");
+            String who = settings["owner"] | "";
+            Voice::liveOpen(
+                "[System event: The user just tapped your head to wake you up. Kick off the "
+                "conversation yourself with a short, friendly greeting as Brick" +
+                (who.length() ? " to " + who : String("")) +
+                ". Do not respond as if they already spoke to you.]");
         }
         else
         {
@@ -169,7 +174,11 @@ void handleGesture(Gesture gesture)
         if (mode == Mode::Sleep)
             wakeUp(true);
         else if (mode != Mode::Think)
-            Head::react("love", 100, 1);
+        {
+            static int tapDir = 1;
+            Head::react("love", 100, tapDir);
+            tapDir = -tapDir;
+        }
     }
 }
 
@@ -241,18 +250,21 @@ void conversation(bool playing)
                 Profile::setWelcome(false);
                 liveTurnComplete = false;
                 enter(Mode::Think);
-                Head::react("happy", 90, 1);
                 Voice::liveOpen(
-                    "Your voice API key was just saved and you just restarted! Give " +
+                    "[System event: Your voice setup just finished and you restarted. Introduce "
+                    "yourself warmly and briefly as Brick to " +
                     (name.length() ? name : String("your friend")) +
-                    " a short, warm, excited greeting as B.R.I.C.K. and invite them to chat.");
+                    " and invite them to chat.]");
                 return;
             }
             if (settings["greet"] == true && Profile::key.length() && !quietHours())
             {
                 liveTurnComplete = false;
                 enter(Mode::Think);
-                Voice::liveOpen("Say hello warmly to " + name + " as B.R.I.C.K., glad to see them again.");
+                Voice::liveOpen(
+                    "[System event: You just powered on and connected. Start off with a short, "
+                    "warm greeting as Brick to " +
+                    (name.length() ? name : String("your friend")) + ".]");
                 return;
             }
         }
@@ -422,9 +434,14 @@ void loop()
 
     Gesture gesture = Head::touch();
     handleGesture(gesture);
-    Head::motion(online && settings["motion"] == true);
+    Head::motion(online && settings["motion"] != false);
+    Head::setAppearance(settings["eyeStyle"] | 0, settings["eyeColor"] | "#33f7ff");
     if (Portal::command == "smile")
-        Head::react("love", 100, 1);
+    {
+        static bool heartNext = false;
+        Head::react(heartNext ? "love" : "happy", 95, heartNext ? -1 : 1);
+        heartNext = !heartNext;
+    }
     if (Portal::command == "sound" && audioOK && mode == Mode::Sleep)
         Audio::chirp(440, 930);
     if (Portal::command == "learn" && voiceOK && online && !Voice::busy() && !Profile::muted)
@@ -447,8 +464,8 @@ void loop()
         text = "Finding Wi-Fi";
     else if (mode == Mode::Learn)
         text = "Say Hey Brick";
-    else if (mode == Mode::Listen)
-        text = (isGemini() && !Voice::liveReady()) ? "Connecting" : "Listening";
+    else if (mode == Mode::Listen && isGemini() && !Voice::liveReady())
+        text = "Connecting";
     else if (mode == Mode::Sleep && Profile::notice.length())
         text = Profile::notice;
     if (message.length() && millis() - messageAt < 4500)
@@ -478,7 +495,7 @@ void loop()
                 enter(Mode::Learn);
             break;
         case 's':
-            if (settings["motion"] == true)
+            if (settings["motion"] != false)
                 Head::react("happy", 100, 1);
             break;
 

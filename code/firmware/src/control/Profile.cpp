@@ -17,7 +17,7 @@ namespace Profile
 
     void applyClock()
     {
-        int minutes = settings["zone"] | 0;
+        int minutes = settings["zone"] | -300;
         configTime(minutes * 60, 0, "pool.ntp.org", "time.google.com");
     }
 

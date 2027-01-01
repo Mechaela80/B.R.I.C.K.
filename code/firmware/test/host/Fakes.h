@@ -256,17 +256,19 @@ struct NetworkClientSecure
 struct HTTPClient
 {
     static inline int status = 200, calls = 0;
-    static inline String payload;
+    static inline String payload, lastUrl, lastBody;
     static inline std::vector<String> replies;
     void setTimeout(int) {}
-    bool begin(NetworkClientSecure &, String)
+    bool begin(NetworkClientSecure &, String url)
     {
+        lastUrl = url;
         return true;
     }
     void addHeader(String, String) {}
-    int POST(uint8_t *, size_t)
+    int POST(uint8_t *body, size_t len)
     {
         ++calls;
+        lastBody = body && len ? String((const char *)body, len) : "";
         if (!replies.empty())
         {
             payload = replies.back();

@@ -351,6 +351,29 @@
       a {
         color: var(--teal);
       }
+      .swatches {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 8px 0 14px;
+      }
+      .swatch {
+        width: 30px;
+        height: 30px;
+        min-height: 30px;
+        padding: 0;
+        border-radius: 50%;
+        border: 2px solid var(--ink);
+      }
+      input[type="color"] {
+        width: 56px;
+        height: 38px;
+        padding: 2px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--paper);
+        cursor: pointer;
+      }
       @media (max-width: 680px) {
         main {
           padding: 15px 14px 108px;
@@ -421,7 +444,7 @@
             <rect x="53" y="49" width="134" height="132" rx="24" fill="#d6c49e" />
             <rect x="54" y="47" width="130" height="124" rx="22" fill="#fff0d0" />
             <rect x="71" y="70" width="96" height="86" rx="13" fill="#071d27" />
-            <g class="eyes" stroke="none" fill="#43f1f7">
+            <g class="eyes" id="heroEyes" stroke="none" fill="#33f7ff">
               <rect x="91" y="93" width="13" height="36" rx="7" />
               <rect x="134" y="93" width="13" height="36" rx="7" />
             </g>
@@ -502,6 +525,33 @@
             </p>
             <small id="mic"></small>
             <button class="soft" id="voiceLink">Set up my voice</button>
+          </article>
+          <article>
+            <h2>Eyes &amp; look</h2>
+            <p>Choose how my eyes look and glow. Saves right away without restarting.</p>
+            <label
+              >Eye style<select id="eyeStyle">
+                <optgroup label="Vector styles">
+                  <option value="0">Rounded (classic)</option>
+                  <option value="1">Tall oval</option>
+                  <option value="2">Cartoon pupil</option>
+                  <option value="3">Starry iris</option>
+                  <option value="4">Mecha lens</option>
+                  <option value="5">Minimal dots</option>
+                </optgroup>
+                <optgroup label="Illustrated styles">
+                  <option value="6">Mecha armor</option>
+                  <option value="7">Arc reactor</option>
+                  <option value="8">Cyber android</option>
+                  <option value="9">Bold anime</option>
+                  <option value="10">Stylized human</option>
+                </optgroup>
+              </select></label
+            >
+            <div class="row">
+              <label>Eye color<input id="eyeColor" type="color" value="#33f7ff" /></label>
+            </div>
+            <div class="swatches" id="eyeSwatches" aria-label="Preset eye colors"></div>
           </article>
           <article>
             <h2>Character</h2>
@@ -719,8 +769,10 @@
         routine: false,
         bed: 22,
         morning: 8,
-        motion: false,
-        zone: -new Date().getTimezoneOffset(),
+        motion: true,
+        eyeStyle: 0,
+        eyeColor: "#33f7ff",
+        zone: -300,
       };
 
       function tell(text, ms = 4500) {
@@ -815,6 +867,34 @@
       range("style", "effect", "Robot effect");
       range("style", "timeout", "Sleep after silence", 10, 180, 5, "s");
       range("sensitivity", "threshold", "Speech threshold", 50, 4000, 10, "");
+      const eyePresets = [
+        ["Cyan", "#33f7ff"],
+        ["Gold", "#ffc542"],
+        ["Mint", "#34f5a8"],
+        ["Coral", "#ff5c8a"],
+        ["Violet", "#b07cff"],
+        ["Sky", "#4da6ff"],
+        ["Amber", "#ff8c2b"],
+        ["Ice", "#f4fbff"],
+      ];
+      function syncEyePreview() {
+        $("heroEyes")?.setAttribute("fill", $("eyeColor").value || "#33f7ff");
+      }
+      for (const [name, hex] of eyePresets) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "swatch";
+        b.title = name;
+        b.setAttribute("aria-label", name);
+        b.style.background = hex;
+        b.onclick = () => {
+          $("eyeColor").value = hex;
+          syncEyePreview();
+          changed();
+        };
+        $("eyeSwatches").append(b);
+      }
+      $("eyeColor").addEventListener("input", syncEyePreview);
       for (const id of ["bed", "morning"]) {
         for (let h = 0; h < 24; h++)
           $(id).add(new Option((h % 12 || 12) + (h < 12 ? " am" : " pm"), h));
@@ -826,7 +906,8 @@
               (m < 0 ? "−" : "+") +
               Math.floor(Math.abs(m) / 60) +
               ":" +
-              String(Math.abs(m) % 60).padStart(2, "0"),
+              String(Math.abs(m) % 60).padStart(2, "0") +
+              (m === -300 ? " (Eastern)" : ""),
             m,
           ),
         );
@@ -1021,7 +1102,7 @@
           $("login").hidden = false;
           $("loginError").hidden = false;
           $("loginError").textContent = hotspot
-            ? "Stay on BRICK Setup. Open http://192.168.4.1 in Safari or Chrome. If asked, sign in as brick with your robot password, not the eight digits."
+            ? "Stay on BRICK Setup. Open http://brick.local in Safari or Chrome. If asked, sign in as brick with your robot password, not the eight digits."
             : "Check that your phone and B.R.I.C.K. are on the same home Wi-Fi. Try signing in again as brick with your robot password.";
           $("connect").textContent = "Try again";
           return;
@@ -1078,6 +1159,7 @@
           input.addEventListener("input", () => changed());
         }
         service();
+        syncEyePreview();
         book = data.book;
         notebook("notes");
         notebook("events");

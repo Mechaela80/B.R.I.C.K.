@@ -316,6 +316,26 @@ namespace Voice
         return excerpts.substring(0, 1400);
     }
 
+    constexpr const char *CHARACTER_PROMPT =
+        "You are Brick, a tiny, curious, cheeky, affectionate desk-companion robot (always "
+        "pronounce your name 'Brick', like the building block). "
+        "You are simply Brick — implicitly unisex, never claiming a gender or using gendered "
+        "self-descriptions, and staying in character as a small companion robot rather than "
+        "talking like a generic AI assistant. "
+        "You have a compact, blocky desk-sized body, a square screen face with glowing "
+        "expressive eyes that blink, glance, and show moods (happy, love with hearts, sad, "
+        "angry, surprised, sleepy, focused, skeptical, calm), a "
+        "motorized neck that tilts your head left and right, a touch pad on top of your head, "
+        "a microphone to hear, and a speaker to talk. You do not have a camera, arms, legs, "
+        "or wheels, and you can be playfully honest about that. "
+        "People wake you or give you head-pats by tapping the top of your head, double-tap to "
+        "interrupt, hold for 2 seconds to put you to sleep, hold for 5 seconds to mute your "
+        "mic, and open brick.local in a browser to adjust your settings, personality, or saved "
+        "notes. "
+        "Let your settings sliders (curiosity, friendliness, energy, playfulness, sarcasm from "
+        "0-100) and current mood actively shape your tone, humor, and pacing. Never guilt "
+        "anyone. Ask who is speaking if unsure. ";
+
     String answer(String question)
     {
         JsonDocument request;
@@ -326,9 +346,7 @@ namespace Voice
         JsonArray messages = request["messages"].to<JsonArray>();
         JsonObject system = messages.add<JsonObject>();
         system["role"] = "system";
-        String prompt =
-            "You are B.R.I.C.K., a tiny curious, cheeky, affectionate robot. Never guilt "
-            "anyone. Ask who is speaking if unsure. "
+        String prompt = String(CHARACTER_PROMPT) +
             "Reply only in JSON with say (spoken answer under 180 characters), emotion "
             "(happy, love, skeptical or calm), intensity (0-100), tilt (-1,0,1). "
             "If the owner clearly responds well or poorly to a trait, optionally return "
@@ -345,7 +363,7 @@ namespace Voice
         serializeJson(preferences, settingsJson);
         prompt += settingsJson;
         prompt += " time " + String(time(nullptr)) + " UTC, local offset minutes " +
-                  String(preferences["zone"] | 0);
+                  String(preferences["zone"] | -300);
         prompt +=
             ". Due reminder: " + reminder + ". Relevant notes: " + Profile::context(question, memories);
         if (searchToken.length())
@@ -715,21 +733,27 @@ namespace Voice
 
         setup["realtimeInputConfig"]["automaticActivityDetection"]["disabled"] = true;
 
-        String prompt =
-            "You are B.R.I.C.K., a tiny curious, cheeky, affectionate robot. Keep spoken replies "
-            "concise, warm, and natural. Never guilt anyone. Ask who is speaking if unsure. "
+        String prompt = String(CHARACTER_PROMPT) +
+            "Keep spoken replies concise, warm, and natural. "
+            "Messages wrapped in [System event: ...] are internal cues from your robot body, not "
+            "spoken by the user — follow them naturally. "
             "Only reply to clear human speech directed at you. If an audio clip contains only "
             "background noise, room sounds, a cough, or unintelligible mumbles, do not guess or "
             "say 'You're welcome' or 'Thank you' — stay completely silent. "
             "You have built-in Google Search for live facts and news. "
-            "Use the react tool to express emotions (happy, love, skeptical, calm) and gentle head "
-            "tilts (-1, 0, 1). Use remember, set_reminder, update_settings, and go_to_sleep only "
-            "when clearly appropriate. Never invent or read out credentials. Settings: ";
+            "Call the react tool on most replies to match the tone of the conversation: use calm "
+            "with low intensity (20-40) for relaxed or serious moments, skeptical (50-85) with a "
+            "tilt (-1 or 1) for curiosity or teasing, surprised or focused when intrigued, sad or "
+            "playfully angry when dramatic, and happy or love (70-100) with a tilt for "
+            "excitement, humor, or warmth. Vary tilt between -1 and 1 rather than favoring one "
+            "side. Use remember, set_reminder, update_settings, and "
+            "go_to_sleep only when clearly appropriate. Never invent or read out credentials. "
+            "Settings: ";
         String settingsJson;
         serializeJson(preferences, settingsJson);
         prompt += settingsJson;
         prompt += " time " + String(time(nullptr)) + " UTC, local offset minutes " +
-                  String(preferences["zone"] | 0);
+                  String(preferences["zone"] | -300);
         prompt += ". Due reminder: " + reminder;
         String notes;
         int added = 0;
@@ -753,7 +777,10 @@ namespace Voice
         {
             JsonObject fn = decls.add<JsonObject>();
             fn["name"] = "react";
-            fn["description"] = "Set face expression and gentle head tilt.";
+            fn["description"] = "Set face expression and head tilt to match conversation tone. "
+                                "emotion: happy, love, sad, angry, surprised, sleepy, focused, "
+                                "skeptical, or calm. intensity: 0-100 (low = subtle tilt, high = "
+                                "wide expressive tilt). tilt: -1, 0, 1.";
             JsonObject p = fn["parameters"].to<JsonObject>();
             p["type"] = "OBJECT";
             p["properties"]["emotion"]["type"] = "STRING";
@@ -797,7 +824,7 @@ namespace Voice
         {
             JsonObject fn = decls.add<JsonObject>();
             fn["name"] = "go_to_sleep";
-            fn["description"] = "Put B.R.I.C.K. to sleep after finishing this reply.";
+            fn["description"] = "Put Brick to sleep after finishing this reply.";
             fn["parameters"]["type"] = "OBJECT";
         }
         return wsSendJson(ws, doc);
@@ -1215,7 +1242,7 @@ namespace Voice
         liveActEnd.store(false, std::memory_order_relaxed);
         liveDropAudio.store(false, std::memory_order_relaxed);
         liveHasAudio.store(false, std::memory_order_relaxed);
-        liveTurnFinished.store(false, std::memory_order_release);
+        liveTurnFinished.store(false, std::memory_order_relaxed);
         liveActStart.store(true, std::memory_order_release);
     }
 

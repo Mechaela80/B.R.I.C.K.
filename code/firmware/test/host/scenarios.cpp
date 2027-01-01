@@ -14,6 +14,7 @@ namespace Head
     }
     void render(Mode, const String &, bool, int, const String &) {}
     void motion(bool) {}
+    void setAppearance(int, const char *) {}
     void react(String, int, int) {}
 } // namespace Head
 

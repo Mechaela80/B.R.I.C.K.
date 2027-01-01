@@ -216,11 +216,28 @@ namespace Portal
             bool change = provider != (settings["provider"] | "gemini");
             if (change && key.length())
                 return send(400, "Remove the old service keys under Access before changing providers.");
-            if ((change || (input["motion"] == true && settings["motion"] != true)) &&
+            if ((change || (input["motion"] == true && settings["motion"] == false)) &&
                 !allowed("Allow changes"))
                 return;
             next["owner"] = owner;
             next["provider"] = provider;
+            if (input["eyeStyle"].is<int>())
+            {
+                int st = input["eyeStyle"];
+                if (st < 0 || st > 10)
+                    return send(400, "Eye style is out of range.");
+                next["eyeStyle"] = st;
+            }
+            if (input["eyeColor"].is<const char *>())
+            {
+                String col = input["eyeColor"] | "";
+                bool ok = col.length() == 7 && col[0] == '#';
+                for (int i = 1; ok && i < 7; ++i)
+                    ok = isxdigit(static_cast<unsigned char>(col[i]));
+                if (!ok)
+                    return send(400, "Eye color must be a hex color.");
+                next["eyeColor"] = col;
+            }
             for (const char *field : {"motion", "sounds", "routine", "greet", "wake"})
                 next[field] = input[field] == true;
             if (!save("settings", next))
@@ -283,6 +300,8 @@ namespace Portal
         pairing = String(10000000 + esp_random() % 90000000);
         WiFi.softAP("BRICK Setup", pairing.c_str(), 1, false, 1);
         dns.start(53, "*", WiFi.softAPIP());
+        MDNS.begin("brick");
+        MDNS.addService("http", "tcp", 80);
     }
 
     void begin()
@@ -314,7 +333,7 @@ namespace Portal
         web.on("/api", HTTP_POST, handle);
         web.onNotFound([] {
             if (pairing.length())
-                web.sendHeader("Location", "http://192.168.4.1/");
+                web.sendHeader("Location", "http://brick.local/");
             send(pairing.length() ? 302 : 404, "Open B.R.I.C.K.");
         });
         web.begin();

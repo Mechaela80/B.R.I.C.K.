@@ -1,6 +1,6 @@
 # B.R.I.C.K.
 
-B.R.I.C.K. is a small ESP32-S3 robot with animated eyes, a touch-sensitive head, a microphone, a speaker and a servo. You can use a phone to change its personality, manage reminders and set up turn-based voice conversations. The controls run on the robot. Conversation uses an external voice service.
+B.R.I.C.K. is a small ESP32-S3 companion robot with expressive animated eyes (11 selectable styles and custom colors), a touch-sensitive head, a microphone, a speaker, and a tilting servo neck. You can use a phone at `brick.local` to customize its eyes, personality, quiet hours (defaulting to Eastern time, UTC −5:00), reminders, and voice service. The controls run on the robot; conversation uses an external voice service (Gemini Live by default).
 
 **Build status — prototype.** The firmware builds, and Gemini Live voice and head motion have been exercised on hardware, but the complete kit has yet to pass a full integrated release check. The [assembly manual](docs/manuals/BRICK_Assembly_Manual_HalfLetter.pdf) shows **v9** and the CAD files are **v15**. There are [no approved fabrication or print files](manufacturing/README.md). Check the [compatibility table](docs/compatibility.md) before ordering parts or making anything.
 
@@ -19,11 +19,11 @@ B.R.I.C.K. is a small ESP32-S3 robot with animated eyes, a touch-sensitive head,
 
 ## Using the robot
 
-On first boot, join **BRICK Setup** using the eight digits on the display. If the page does not open, visit [192.168.4.1](http://192.168.4.1/) while connected to that hotspot. Set up **2.4 GHz** home Wi-Fi and a separate robot password. Confirm on the robot when prompted. After restart, reconnect your phone to home Wi-Fi and sign in at [brick.local](http://brick.local/) as `brick` with the robot password.
+On first boot, join **BRICK Setup** using the eight digits on the display. If the page does not open, visit [brick.local](http://brick.local/) while connected to that hotspot. Set up **2.4 GHz** home Wi-Fi and a separate robot password. Confirm on the robot when prompted. After restart, reconnect your phone to home Wi-Fi and sign in at [brick.local](http://brick.local/) as `brick` with the robot password.
 
 | Action | Expected behaviour |
 |---|---|
-| Tap once | Wake the robot or show affection. Wait for **Listening** before speaking. |
+| Tap once | Wake the robot or show affection. Wait for the **solid LED** before speaking. |
 | Tap twice | Interrupt a reply. |
 | Hold for 2 seconds and release | Put the robot to sleep. |
 | Hold for 5 seconds and release | Toggle microphone mute. Check the display for **MIC OFF**. |
@@ -94,7 +94,7 @@ The [pin check](code/firmware/test/pins.py) compares 16 firmware assignments wit
 |---|---|
 | Which GPIO drives each signal? | [PinMap.h](code/firmware/include/PinMap.h) and the head schematic above |
 | What happens at startup, on a tap or after a timeout? | [main.cpp](code/firmware/src/main.cpp) and [RobotState.h](code/firmware/include/RobotState.h) |
-| How do eyes, touch and servo motion work? | [Head.cpp](code/firmware/src/drivers/Head.cpp) and [bench.cpp](code/firmware/src/bench.cpp) |
+| How do eyes, touch and servo motion work? | [Head.cpp](code/firmware/src/drivers/Head.cpp), [EyeRenderer.h](code/firmware/src/drivers/EyeRenderer.h), and [bench.cpp](code/firmware/src/bench.cpp) |
 | Where are microphone capture, playback and wake matching handled? | [Audio.cpp](code/firmware/src/drivers/Audio.cpp) and [Wake.cpp](code/firmware/src/control/Wake.cpp) |
 | Where are settings, notes and reminders stored? | [Profile.cpp](code/firmware/src/control/Profile.cpp) and [partition layout](code/firmware/partitions.csv) |
 | How do phone controls reach the robot? | Follow [index.html](code/firmware/web/index.html) to the request handlers in [Portal.cpp](code/firmware/src/comms/Portal.cpp). |
@@ -104,7 +104,7 @@ The [pin check](code/firmware/test/pins.py) compares 16 firmware assignments wit
 
 - **Setup keeps returning.** Rejoin the hotspot using the new display code and check the home network details. The [device test record](code/firmware/TEST_RESULTS.md) distinguishes loopback tests from phone and router tests.
 - **Touch readings change but taps fail.** Compare `face` readings with and without the shell. Check GPIO3 in the pin map, sensing in Head.cpp and gesture timing in RobotState.h. An idle reading alone cannot establish sensitivity.
-- **Voice fails.** Check mute and the Listening state. Try the local chirp and `audio` playback before investigating Wi-Fi, time sync, provider credentials or usage limits. A successful chirp tests output only.
+- **Voice fails.** Check mute and the solid listening LED. Try the local chirp and `audio` playback before investigating Wi-Fi, time sync, provider credentials or usage limits. A successful chirp tests output only.
 - **A bench command does nothing.** Check the installed environment. The serial test menu is specific to `diagnostics`. See the [bench order](code/firmware/README.md#bench-order) for commands and boot recovery.
 
 ## Mechanical design
