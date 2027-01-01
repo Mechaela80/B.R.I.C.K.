@@ -77,6 +77,25 @@ struct String : std::string
         for (char &c : *this)
             c = std::tolower((unsigned char)c);
     }
+    void trim()
+    {
+        size_t s = 0;
+        while (s < size() && std::isspace((unsigned char)(*this)[s]))
+            ++s;
+        size_t e = size();
+        while (e > s && std::isspace((unsigned char)(*this)[e - 1]))
+            --e;
+        assign(substr(s, e - s));
+    }
+    bool equalsIgnoreCase(const String &other) const
+    {
+        if (size() != other.size())
+            return false;
+        for (size_t i = 0; i < size(); ++i)
+            if (std::tolower((unsigned char)(*this)[i]) != std::tolower((unsigned char)other[i]))
+                return false;
+        return true;
+    }
     String substring(unsigned start, unsigned end) const
     {
         return substr(start, end - start);

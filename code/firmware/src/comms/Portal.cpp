@@ -221,6 +221,14 @@ namespace Portal
                 return;
             next["owner"] = owner;
             next["provider"] = provider;
+            if (input["robotName"].is<const char *>())
+            {
+                String rname = input["robotName"] | "";
+                rname.trim();
+                if (rname.length() > 32)
+                    return send(400, "Check the robot name.");
+                next["robotName"] = rname;
+            }
             if (input["eyeStyle"].is<int>())
             {
                 int st = input["eyeStyle"];

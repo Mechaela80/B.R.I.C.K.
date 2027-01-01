@@ -510,6 +510,9 @@
             <label
               >What should I call you?<input id="owner" maxlength="32" placeholder="Your first name"
             /></label>
+            <label
+              >What to call me<input id="robotName" maxlength="32" placeholder="Brick"
+            /></label>
             <div id="levels"></div>
             <label><input type="checkbox" id="greet" />Say hello and listen at power-up</label>
             <small>Uses one voice request when connected.</small>
@@ -751,6 +754,7 @@
       const tabs = ["Home", "Voice", "Notebook", "Access"];
       const defaults = {
         owner: "",
+        robotName: "",
         brightness: 60,
         volume: 28,
         timeout: 30,
@@ -785,7 +789,7 @@
       async function api(op, fields = {}, signal) {
         if (preview) {
           if (op === "status")
-            return { online: true, state: "Preview", settings: {}, book: { notes: [], events: [] } };
+            return { setup: false, online: true, state: "Preview", settings: {}, book: { notes: [], events: [] } };
           if (op === "export") return book;
           tell("Preview only. Connect to your robot to save.");
           return null;

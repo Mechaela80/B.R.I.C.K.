@@ -52,6 +52,13 @@ void sleepNow()
     Head::react("calm", 0, 0);
 }
 
+String robotName()
+{
+    String n = settings["robotName"] | "";
+    n.trim();
+    return n.length() ? n : String("Brick");
+}
+
 void wakeUp(bool acknowledge)
 {
     if (Profile::muted)
@@ -74,7 +81,7 @@ void wakeUp(bool acknowledge)
             String who = settings["owner"] | "";
             Voice::liveOpen(
                 "[System event: The user just tapped your head to wake you up. Kick off the "
-                "conversation yourself with a short, friendly greeting as Brick" +
+                "conversation yourself with a short, friendly greeting as " + robotName() +
                 (who.length() ? " to " + who : String("")) +
                 ". Do not respond as if they already spoke to you.]");
         }
@@ -252,7 +259,7 @@ void conversation(bool playing)
                 enter(Mode::Think);
                 Voice::liveOpen(
                     "[System event: Your voice setup just finished and you restarted. Introduce "
-                    "yourself warmly and briefly as Brick to " +
+                    "yourself warmly and briefly as " + robotName() + " to " +
                     (name.length() ? name : String("your friend")) +
                     " and invite them to chat.]");
                 return;
@@ -263,7 +270,7 @@ void conversation(bool playing)
                 enter(Mode::Think);
                 Voice::liveOpen(
                     "[System event: You just powered on and connected. Start off with a short, "
-                    "warm greeting as Brick to " +
+                    "warm greeting as " + robotName() + " to " +
                     (name.length() ? name : String("your friend")) + ".]");
                 return;
             }

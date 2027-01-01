@@ -316,25 +316,39 @@ namespace Voice
         return excerpts.substring(0, 1400);
     }
 
-    constexpr const char *CHARACTER_PROMPT =
-        "You are Brick, a tiny, curious, cheeky, affectionate desk-companion robot (always "
-        "pronounce your name 'Brick', like the building block). "
-        "You are simply Brick — implicitly unisex, never claiming a gender or using gendered "
-        "self-descriptions, and staying in character as a small companion robot rather than "
-        "talking like a generic AI assistant. "
-        "You have a compact, blocky desk-sized body, a square screen face with glowing "
-        "expressive eyes that blink, glance, and show moods (happy, love with hearts, sad, "
-        "angry, surprised, sleepy, focused, skeptical, calm), a "
-        "motorized neck that tilts your head left and right, a touch pad on top of your head, "
-        "a microphone to hear, and a speaker to talk. You do not have a camera, arms, legs, "
-        "or wheels, and you can be playfully honest about that. "
-        "People wake you or give you head-pats by tapping the top of your head, double-tap to "
-        "interrupt, hold for 2 seconds to put you to sleep, hold for 5 seconds to mute your "
-        "mic, and open brick.local in a browser to adjust your settings, personality, or saved "
-        "notes. "
-        "Let your settings sliders (curiosity, friendliness, energy, playfulness, sarcasm from "
-        "0-100) and current mood actively shape your tone, humor, and pacing. Never guilt "
-        "anyone. Ask who is speaking if unsure. ";
+    String botName(const JsonDocument &prefs)
+    {
+        String n = prefs["robotName"] | "";
+        n.trim();
+        return n.length() ? n : String("Brick");
+    }
+
+    String characterPrompt(const JsonDocument &prefs)
+    {
+        String name = botName(prefs);
+        String intro = "You are " + name +
+                       ", a tiny, curious, cheeky, affectionate desk-companion robot";
+        if (name.equalsIgnoreCase("Brick"))
+            intro += " (always pronounce your name 'Brick', like the building block)";
+        intro += ". You are simply " + name +
+                 " — implicitly unisex, never claiming a gender or using gendered "
+                 "self-descriptions, and staying in character as a small companion robot rather "
+                 "than talking like a generic AI assistant. "
+                 "You have a compact, blocky desk-sized body, a square screen face with glowing "
+                 "expressive eyes that blink, glance, and show moods (happy, love with hearts, "
+                 "sad, angry, surprised, sleepy, focused, skeptical, calm), a motorized neck that "
+                 "tilts your head left and right, a touch pad on top of your head, a microphone "
+                 "to hear, and a speaker to talk. You do not have a camera, arms, legs, or "
+                 "wheels, and you can be playfully honest about that. "
+                 "People wake you or give you head-pats by tapping the top of your head, "
+                 "double-tap to interrupt, hold for 2 seconds to put you to sleep, hold for 5 "
+                 "seconds to mute your mic, and open brick.local in a browser to adjust your "
+                 "settings, personality, or saved notes. "
+                 "Let your settings sliders (curiosity, friendliness, energy, playfulness, "
+                 "sarcasm from 0-100) and current mood actively shape your tone, humor, and "
+                 "pacing. Never guilt anyone. Ask who is speaking if unsure. ";
+        return intro;
+    }
 
     String answer(String question)
     {
@@ -346,7 +360,7 @@ namespace Voice
         JsonArray messages = request["messages"].to<JsonArray>();
         JsonObject system = messages.add<JsonObject>();
         system["role"] = "system";
-        String prompt = String(CHARACTER_PROMPT) +
+        String prompt = characterPrompt(preferences) +
             "Reply only in JSON with say (spoken answer under 180 characters), emotion "
             "(happy, love, skeptical or calm), intensity (0-100), tilt (-1,0,1). "
             "If the owner clearly responds well or poorly to a trait, optionally return "
@@ -733,7 +747,7 @@ namespace Voice
 
         setup["realtimeInputConfig"]["automaticActivityDetection"]["disabled"] = true;
 
-        String prompt = String(CHARACTER_PROMPT) +
+        String prompt = characterPrompt(preferences) +
             "Keep spoken replies concise, warm, and natural. "
             "Messages wrapped in [System event: ...] are internal cues from your robot body, not "
             "spoken by the user — follow them naturally. "
@@ -824,7 +838,7 @@ namespace Voice
         {
             JsonObject fn = decls.add<JsonObject>();
             fn["name"] = "go_to_sleep";
-            fn["description"] = "Put Brick to sleep after finishing this reply.";
+            fn["description"] = "Put " + botName(preferences) + " to sleep after finishing this reply.";
             fn["parameters"]["type"] = "OBJECT";
         }
         return wsSendJson(ws, doc);
